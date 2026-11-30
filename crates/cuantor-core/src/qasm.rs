@@ -388,7 +388,15 @@ pub fn parse(text: &str) -> Result<Program> {
                     return Err(err!("if: registrul {} are peste 64 de biți", cn.trim()));
                 }
                 let value: u64 = val.trim().parse().map_err(|_| err!("valoare invalidă în if: {st}"))?;
-                for op in cx.call(r[e + 1..].trim())? {
+                // OpenQASM 3: `if (c == 1) { x q[2]; }` (forma pe care o scrie și exportul)
+                let mut body = r[e + 1..].trim();
+                if let Some(inner) = body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
+                    body = inner.trim().trim_end_matches(';').trim();
+                    if body.contains(';') {
+                        return Err(err!("if cu bloc: este acceptată o singură instrucțiune: {st}"));
+                    }
+                }
+                for op in cx.call(body)? {
                     cx.prog.instrs.push(Instr::If { creg, value, op });
                 }
             }

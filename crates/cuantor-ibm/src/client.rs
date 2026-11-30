@@ -89,10 +89,10 @@ impl Client {
     }
 
     fn bearer(&mut self) -> Result<String, String> {
-        if let Some((t, exp)) = &self.token {
-            if Instant::now() < *exp {
-                return Ok(t.clone());
-            }
+        if let Some((t, exp)) = &self.token
+            && Instant::now() < *exp
+        {
+            return Ok(t.clone());
         }
         let url = format!("{}/identity/token", self.cfg.iam_url.trim_end_matches('/'));
         let r: Value = ureq::post(&url)
@@ -193,6 +193,6 @@ pub fn decode_results(v: &Value) -> Result<Vec<(String, usize)>, String> {
         *map.entry(format!("{bits:0>w$}")).or_default() += 1;
     }
     let mut v: Vec<_> = map.into_iter().collect();
-    v.sort_by(|a, b| b.1.cmp(&a.1));
+    v.sort_by_key(|a| std::cmp::Reverse(a.1));
     Ok(v)
 }

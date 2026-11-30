@@ -8,10 +8,10 @@ const LANGS: [&str; 8] = ["ro", "en", "fr", "de", "es", "it", "pt", "hu"];
 fn lang() -> usize {
     let pick = |v: &str| LANGS.iter().position(|l| v.to_lowercase().starts_with(l));
     let args: Vec<String> = std::env::args().collect();
-    if let Some(i) = args.iter().position(|x| x == "--lang") {
-        if let Some(l) = args.get(i + 1).and_then(|v| pick(v)) {
-            return l;
-        }
+    if let Some(i) = args.iter().position(|x| x == "--lang")
+        && let Some(l) = args.get(i + 1).and_then(|v| pick(v))
+    {
+        return l;
     }
     ["CUANTOR_LANG", "LANGUAGE", "LC_ALL", "LANG"].iter().find_map(|v| std::env::var(v).ok().and_then(|x| pick(&x))).unwrap_or(1)
 }

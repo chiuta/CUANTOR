@@ -70,11 +70,11 @@ pub fn analyze(prog: &Program, req: Backend, top_k: usize, sample_shots: usize, 
                 }
                 if heap.len() < top_k {
                     heap.push(Reverse((p.to_bits(), i)));
-                } else if let Some(Reverse((m, _))) = heap.peek() {
-                    if p.to_bits() > *m {
-                        heap.pop();
-                        heap.push(Reverse((p.to_bits(), i)));
-                    }
+                } else if let Some(Reverse((m, _))) = heap.peek()
+                    && p.to_bits() > *m
+                {
+                    heap.pop();
+                    heap.push(Reverse((p.to_bits(), i)));
                 }
             }
             let mut top: Vec<TopState> = heap

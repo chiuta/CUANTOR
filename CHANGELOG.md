@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `tests/gallery.rs`: the example gallery (Bell, GHZ, Deutsch-Jozsa, Grover, QFT, teleportation) is checked against analytic results, and every example is exported to OpenQASM 2.0 and 3.0 and re-imported with identical probabilities.
+
+### Fixed
+
+- OpenQASM 3 import: `if (c == 1) { x q[2]; }` (the form CUANTOR itself exports) is now accepted; before, a dynamic circuit exported as QASM 3 could not be re-imported.
+- Clippy fixes in core, cli and ibm crates (collapsible ifs, precedence); the GUI crate still has older clippy warnings.
+
 ## 0.2.1
 
 ### Added
