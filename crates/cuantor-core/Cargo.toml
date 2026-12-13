@@ -4,6 +4,7 @@ description = "CUANTOR: mașină virtuală cuantică (simulator statevector, Ope
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

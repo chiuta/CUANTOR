@@ -78,7 +78,7 @@ Explicat ca pentru un copil de 10 ani, cu un rezumat mic pentru unul de 5 ani du
 
 ## Licență
 
-Nu a fost setată încă o licență (alegerea autorului).
+Licențiat sub Apache License 2.0 (vezi fișierul LICENSE).
 
 ---
 Construit cu Claude. Doar simulare: nu se pretinde avantaj cuantic.

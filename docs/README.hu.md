@@ -78,7 +78,7 @@ A Windowsra, macOS-re (Apple-chip és Intel) és Linuxra készült programok min
 
 ## Licenc
 
-Licenc még nincs megadva (a szerző döntése).
+Apache License 2.0 alatt licencelve (lásd a LICENSE fájlt).
 
 ---
 Claude segítségével készült. Csak szimuláció: kvantumelőnyt nem állít.

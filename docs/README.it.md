@@ -78,7 +78,7 @@ Spiegata come a un bambino di 10 anni, con un mini riassunto per uno di 5 anni d
 
 ## Licenza
 
-Non è ancora stata impostata una licenza (scelta dell'autore).
+Concesso in licenza Apache 2.0 (vedi il file LICENSE).
 
 ---
 Realizzato con Claude. Solo simulazione: non si rivendica alcun vantaggio quantistico.

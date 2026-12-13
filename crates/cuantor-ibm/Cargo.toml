@@ -4,6 +4,7 @@ description = "Conectare la IBM Quantum Platform (Runtime REST) + transpilare IS
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

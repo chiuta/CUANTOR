@@ -78,7 +78,7 @@ Expliqué comme à un enfant de 10 ans, avec un mini-résumé pour un enfant de 
 
 ## Licence
 
-Aucune licence n'a encore été définie (choix de l'auteur).
+Sous licence Apache 2.0 (voir le fichier LICENSE).
 
 ---
 Créé avec Claude. Simulation uniquement : aucun avantage quantique n'est revendiqué.

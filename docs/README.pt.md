@@ -78,7 +78,7 @@ Explicado como para uma criança de 10 anos, com um mini resumo para uma de 5 an
 
 ## Licença
 
-Ainda não foi definida uma licença (escolha do autor).
+Licenciado sob a Apache License 2.0 (veja o arquivo LICENSE).
 
 ---
 Criado com Claude. Apenas simulação: não se reivindica qualquer vantagem quântica.

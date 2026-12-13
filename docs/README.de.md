@@ -78,7 +78,7 @@ Erklärt wie für ein 10-jähriges Kind, mit einer Mini-Zusammenfassung für ein
 
 ## Lizenz
 
-Es wurde noch keine Lizenz festgelegt (Entscheidung des Autors).
+Lizenziert unter der Apache License 2.0 (siehe Datei LICENSE).
 
 ---
 Mit Claude gebaut. Nur Simulation: Es wird kein Quantenvorteil behauptet.
