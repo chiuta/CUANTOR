@@ -78,7 +78,7 @@ Explained like you are 10, with a tiny summary for a 5-year-old after every chap
 
 ## License
 
-No license has been set yet (the author's choice).
+Apache License 2.0 (see LICENSE and NOTICE).
 
 ---
 Built with Claude. Simulation only: no quantum advantage is claimed.
