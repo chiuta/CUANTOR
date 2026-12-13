@@ -588,7 +588,7 @@ def page(l):
 if(!j||!j.assets)return;var v=(j.tag_name||'').replace(/^v/,'');
 var rv=document.getElementById('relver');if(rv)rv.textContent=v;
 document.querySelectorAll('a.asset').forEach(function(a){{var k=a.getAttribute('data-k');
-for(var i=0;i<j.assets.length;i++){{var n=j.assets[i].name;if(n.indexOf(k)>=0&&!/\\.sha256$/.test(n)){{a.href=j.assets[i].browser_download_url;a.querySelector('.v').textContent=v;break}}}}}});
+for(var i=0;i<j.assets.length;i++){{var n=j.assets[i].name;if(n.indexOf(k)>=0&&!/\\.sha256$/.test(n)&&String(j.assets[i].browser_download_url).indexOf("https://github.com/chiuta/CUANTOR/")===0){{a.href=j.assets[i].browser_download_url;a.querySelector('.v').textContent=v;break}}}}}});
 }}).catch(function(){{}})}}catch(e){{}}}})();
 </script></body></html>
 """
