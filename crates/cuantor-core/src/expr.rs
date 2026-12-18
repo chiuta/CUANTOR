@@ -5,11 +5,21 @@ use std::f64::consts::PI;
 /// Evaluează o expresie numerică OpenQASM: + - * / ^, paranteze, `pi`,
 /// funcții (sin cos tan asin acos atan exp ln sqrt) și parametri numiți.
 pub fn eval(src: &str, env: &HashMap<String, f64>) -> Result<f64> {
-    let s: Vec<char> = src.replace('π', "pi").replace('−', "-").chars().filter(|c| !c.is_whitespace()).collect();
+    let s: Vec<char> = src
+        .replace('π', "pi")
+        .replace('−', "-")
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
     if s.is_empty() {
         return Err(err!("expresie goală"));
     }
-    let mut p = P { s, i: 0, env, depth: 0 };
+    let mut p = P {
+        s,
+        i: 0,
+        env,
+        depth: 0,
+    };
     let v = p.expr()?;
     if p.i != p.s.len() {
         return Err(err!("caracter neașteptat '{}' în «{}»", p.s[p.i], src));
@@ -104,7 +114,10 @@ impl P<'_> {
             }
             Some(c) if c.is_ascii_alphabetic() || c == '_' => {
                 let st = self.i;
-                while self.peek().is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') {
+                while self
+                    .peek()
+                    .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+                {
                     self.i += 1;
                 }
                 let id: String = self.s[st..self.i].iter().collect();

@@ -16,7 +16,11 @@ pub enum Prim {
 fn quarter(a: f64) -> Option<usize> {
     let k = a / FRAC_PI_2;
     let r = k.round();
-    if (k - r).abs() < 1e-9 { Some((r as i64).rem_euclid(4) as usize) } else { None }
+    if (k - r).abs() < 1e-9 {
+        Some((r as i64).rem_euclid(4) as usize)
+    } else {
+        None
+    }
 }
 fn s_pow(q: usize, k: usize) -> Vec<Prim> {
     vec![Prim::S(q); k]
@@ -38,10 +42,26 @@ pub fn decompose(op: &Op) -> Option<Vec<Prim>> {
             Kind::T | Kind::Tdg => return None,
             Kind::Rz(a) | Kind::P(a) => s_pow(t, quarter(*a)?),
             Kind::Rx(a) => [vec![H(t)], s_pow(t, quarter(*a)?), vec![H(t)]].concat(),
-            Kind::Ry(a) => [s_pow(t, 3), vec![H(t)], s_pow(t, quarter(*a)?), vec![H(t)], vec![S(t)]].concat(),
+            Kind::Ry(a) => [
+                s_pow(t, 3),
+                vec![H(t)],
+                s_pow(t, quarter(*a)?),
+                vec![H(t)],
+                vec![S(t)],
+            ]
+            .concat(),
             Kind::U(th, ph, la) => {
                 let (kt, kp, kl) = (quarter(*th)?, quarter(*ph)?, quarter(*la)?);
-                [s_pow(t, kl), s_pow(t, 3), vec![H(t)], s_pow(t, kt), vec![H(t)], vec![S(t)], s_pow(t, kp)].concat()
+                [
+                    s_pow(t, kl),
+                    s_pow(t, 3),
+                    vec![H(t)],
+                    s_pow(t, kt),
+                    vec![H(t)],
+                    vec![S(t)],
+                    s_pow(t, kp),
+                ]
+                .concat()
             }
             Kind::Swap => {
                 let b = *op.targets.get(1)?;
@@ -113,7 +133,13 @@ impl Stabilizer {
         }
         let w = n.div_ceil(64);
         let rows = 2 * n + 1;
-        let mut s = Stabilizer { n, w, x: vec![0; rows * w], z: vec![0; rows * w], r: vec![0; rows] };
+        let mut s = Stabilizer {
+            n,
+            w,
+            x: vec![0; rows * w],
+            z: vec![0; rows * w],
+            r: vec![0; rows],
+        };
         s.init();
         Ok(s)
     }
@@ -203,7 +229,14 @@ impl Stabilizer {
         for i in 0..n {
             if self.xb(i, a) {
                 let row = n + i;
-                rowsum_slices(&mut xh, &mut zh, &mut rh, &self.x[row * self.w..(row + 1) * self.w], &self.z[row * self.w..(row + 1) * self.w], self.r[row]);
+                rowsum_slices(
+                    &mut xh,
+                    &mut zh,
+                    &mut rh,
+                    &self.x[row * self.w..(row + 1) * self.w],
+                    &self.z[row * self.w..(row + 1) * self.w],
+                    self.r[row],
+                );
             }
         }
         Some(rh == 1)
@@ -286,7 +319,12 @@ impl Machine for Stabilizer {
     }
     fn apply(&mut self, op: &Op) -> Result<()> {
         op.validate(self.n)?;
-        let prims = decompose(op).ok_or_else(|| err!("poarta {} nu este Clifford: nu poate fi simulată cu stabilizatorul", op.label()))?;
+        let prims = decompose(op).ok_or_else(|| {
+            err!(
+                "poarta {} nu este Clifford: nu poate fi simulată cu stabilizatorul",
+                op.label()
+            )
+        })?;
         for p in prims {
             match p {
                 Prim::H(a) => self.h(a),

@@ -55,14 +55,26 @@ impl Bits {
     }
     /// Reprezentare cu bitul cel mai semnificativ primul.
     pub fn to_string_msb(&self, n: usize) -> String {
-        (0..n).rev().map(|b| if self.get(b) { '1' } else { '0' }).collect()
+        (0..n)
+            .rev()
+            .map(|b| if self.get(b) { '1' } else { '0' })
+            .collect()
     }
 }
 
 /// Rulează un program pe un motor, ca o traiectorie: întoarce biții clasici.
-pub fn run_program(m: &mut dyn Machine, prog: &Program, noise: &NoiseModel, rng: &mut Rng) -> Result<Bits> {
+pub fn run_program(
+    m: &mut dyn Machine,
+    prog: &Program,
+    noise: &NoiseModel,
+    rng: &mut Rng,
+) -> Result<Bits> {
     if prog.n_qubits != m.n_qubits() {
-        return Err(err!("programul cere {} qubiți, motorul are {}", prog.n_qubits, m.n_qubits()));
+        return Err(err!(
+            "programul cere {} qubiți, motorul are {}",
+            prog.n_qubits,
+            m.n_qubits()
+        ));
     }
     m.reset_all();
     let mut cl = Bits::zeros(prog.n_clbits);
@@ -93,7 +105,11 @@ fn gate(m: &mut dyn Machine, op: &Op, noise: &NoiseModel, rng: &mut Rng) -> Resu
     m.apply(op)?;
     if noise.gate_noise() {
         let qs = op.qubits();
-        let p = if qs.len() > 1 { noise.depol2 } else { noise.depol1 };
+        let p = if qs.len() > 1 {
+            noise.depol2
+        } else {
+            noise.depol1
+        };
         if p > 0.0 {
             for q in qs {
                 if rng.next_f64() < p {
@@ -121,7 +137,12 @@ pub struct Vm {
 
 impl Vm {
     pub fn new(n_qubits: usize, rng: Rng, noise: NoiseModel) -> Result<Vm> {
-        Ok(Vm { state: State::new(n_qubits)?, clbits: Bits::default(), rng, noise })
+        Ok(Vm {
+            state: State::new(n_qubits)?,
+            clbits: Bits::default(),
+            rng,
+            noise,
+        })
     }
     /// O rulare completă (o „traiectorie”): reinițializează și execută tot programul.
     pub fn run(&mut self, prog: &Program) -> Result<()> {
@@ -191,7 +212,12 @@ fn is_static(prog: &Program) -> bool {
     true
 }
 
-pub fn sample(prog: &Program, shots: usize, noise: &NoiseModel, seed: Option<u64>) -> Result<Counts> {
+pub fn sample(
+    prog: &Program,
+    shots: usize,
+    noise: &NoiseModel,
+    seed: Option<u64>,
+) -> Result<Counts> {
     sample_with(prog, shots, noise, seed, Backend::Auto)
 }
 
@@ -201,11 +227,23 @@ pub fn sample(prog: &Program, shots: usize, noise: &NoiseModel, seed: Option<u64
 /// Circuitele statice fără zgomot de poartă pe vector de stare sau sparse se simulează
 /// o singură dată și se eșantionează; restul se rulează ca traiectorii independente,
 /// în paralel pe mai multe fire.
-pub fn sample_with(prog: &Program, shots: usize, noise: &NoiseModel, seed: Option<u64>, req: Backend) -> Result<Counts> {
+pub fn sample_with(
+    prog: &Program,
+    shots: usize,
+    noise: &NoiseModel,
+    seed: Option<u64>,
+    req: Backend,
+) -> Result<Counts> {
     prog.check()?;
-    for (name, p) in [("depol1", noise.depol1), ("depol2", noise.depol2), ("readout", noise.readout)] {
+    for (name, p) in [
+        ("depol1", noise.depol1),
+        ("depol2", noise.depol2),
+        ("readout", noise.readout),
+    ] {
         if !(0.0..=1.0).contains(&p) {
-            return Err(err!("zgomot invalid: {name} = {p} (trebuie să fie o probabilitate în [0, 1])"));
+            return Err(err!(
+                "zgomot invalid: {name} = {p} (trebuie să fie o probabilitate în [0, 1])"
+            ));
         }
     }
     let backend = choose_backend(prog, req)?;
@@ -213,8 +251,18 @@ pub fn sample_with(prog: &Program, shots: usize, noise: &NoiseModel, seed: Optio
         Some(s) => Rng::from_seed(s),
         None => Rng::from_entropy(),
     };
-    let prog: Cow<Program> = if prog.has_measure() { Cow::Borrowed(prog) } else { Cow::Owned(prog.with_measure_all()) };
-    let mut counts = Counts { shots, n_clbits: prog.n_clbits, map: BTreeMap::new(), trajectories: false, backend };
+    let prog: Cow<Program> = if prog.has_measure() {
+        Cow::Borrowed(prog)
+    } else {
+        Cow::Owned(prog.with_measure_all())
+    };
+    let mut counts = Counts {
+        shots,
+        n_clbits: prog.n_clbits,
+        map: BTreeMap::new(),
+        trajectories: false,
+        backend,
+    };
     if shots == 0 {
         return Ok(counts);
     }
@@ -266,7 +314,11 @@ pub fn sample_with(prog: &Program, shots: usize, noise: &NoiseModel, seed: Optio
     const CHUNK: usize = 32;
     let n_chunks = shots.div_ceil(CHUNK);
     let rngs: Vec<Rng> = (0..n_chunks).map(|_| master.fork()).collect();
-    let th = if backend == Backend::StateVector && prog.n_qubits > 14 { 1 } else { threads().min(n_chunks).max(1) };
+    let th = if backend == Backend::StateVector && prog.n_qubits > 14 {
+        1
+    } else {
+        threads().min(n_chunks).max(1)
+    };
     let next = std::sync::atomic::AtomicUsize::new(0);
     let results: Vec<Result<BTreeMap<Bits, usize>>> = std::thread::scope(|s| {
         let handles: Vec<_> = (0..th)
@@ -292,7 +344,13 @@ pub fn sample_with(prog: &Program, shots: usize, noise: &NoiseModel, seed: Optio
                 })
             })
             .collect();
-        handles.into_iter().map(|h| h.join().unwrap_or_else(|_| Err(err!("fir de execuție prăbușit")))).collect()
+        handles
+            .into_iter()
+            .map(|h| {
+                h.join()
+                    .unwrap_or_else(|_| Err(err!("fir de execuție prăbușit")))
+            })
+            .collect()
     });
     for r in results {
         for (k, v) in r? {

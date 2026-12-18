@@ -29,13 +29,19 @@ impl Sparse {
         if n == 0 || n > crate::MAX_QUBITS_TOTAL {
             return Err(err!("număr de qubiți invalid: {n}"));
         }
-        let mut s = Sparse { n, w: n.div_ceil(64), max_terms: DEFAULT_MAX_TERMS, terms: HashMap::new() };
+        let mut s = Sparse {
+            n,
+            w: n.div_ceil(64),
+            max_terms: DEFAULT_MAX_TERMS,
+            terms: HashMap::new(),
+        };
         s.init();
         Ok(s)
     }
     fn init(&mut self) {
         self.terms.clear();
-        self.terms.insert(vec![0u64; self.w].into_boxed_slice(), C64::ONE);
+        self.terms
+            .insert(vec![0u64; self.w].into_boxed_slice(), C64::ONE);
     }
     pub fn len(&self) -> usize {
         self.terms.len()
@@ -44,15 +50,27 @@ impl Sparse {
         self.terms.is_empty()
     }
     pub fn bitstring(&self, k: &[u64]) -> String {
-        (0..self.n).rev().map(|q| if bit(k, q) { '1' } else { '0' }).collect()
+        (0..self.n)
+            .rev()
+            .map(|q| if bit(k, q) { '1' } else { '0' })
+            .collect()
     }
     pub fn prob_one(&self, q: usize) -> f64 {
-        self.terms.iter().filter(|(k, _)| bit(k, q)).map(|(_, a)| a.norm_sqr()).sum()
+        self.terms
+            .iter()
+            .filter(|(k, _)| bit(k, q))
+            .map(|(_, a)| a.norm_sqr())
+            .sum()
     }
     /// Cele mai probabile `k` ramuri: (cheie, amplitudine).
     pub fn top(&self, k: usize) -> Vec<(Key, C64)> {
         let mut v: Vec<(Key, C64)> = self.terms.iter().map(|(a, b)| (a.clone(), *b)).collect();
-        v.sort_by(|a, b| b.1.norm_sqr().partial_cmp(&a.1.norm_sqr()).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.0.cmp(&b.0)));
+        v.sort_by(|a, b| {
+            b.1.norm_sqr()
+                .partial_cmp(&a.1.norm_sqr())
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.0.cmp(&b.0))
+        });
         v.truncate(k);
         v
     }

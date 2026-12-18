@@ -45,7 +45,10 @@ pub struct Transpiled {
 
 impl Transpiled {
     pub fn two_qubit_count(&self) -> usize {
-        self.gates.iter().filter(|g| matches!(g, Native::Cx(..) | Native::Cz(..) | Native::Ecr(..))).count()
+        self.gates
+            .iter()
+            .filter(|g| matches!(g, Native::Cx(..) | Native::Cz(..) | Native::Ecr(..)))
+            .count()
     }
     /// OpenQASM 3 cu qubiți fizici ($k) — formatul acceptat de Runtime pentru circuite ISA.
     pub fn to_qasm3(&self) -> String {
@@ -85,7 +88,10 @@ pub fn mul(a: &Mat2, b: &Mat2) -> Mat2 {
     r
 }
 pub fn rz_m(a: f64) -> Mat2 {
-    [[C64::from_polar(1.0, -a / 2.0), C64::ZERO], [C64::ZERO, C64::from_polar(1.0, a / 2.0)]]
+    [
+        [C64::from_polar(1.0, -a / 2.0), C64::ZERO],
+        [C64::ZERO, C64::from_polar(1.0, a / 2.0)],
+    ]
 }
 pub fn ry_m(a: f64) -> Mat2 {
     let (s, co) = ((a / 2.0).sin(), (a / 2.0).cos());
@@ -101,8 +107,16 @@ pub fn zyz(u: &Mat2) -> (f64, f64, f64, f64) {
     let v00 = u[0][0] * ph;
     let v10 = u[1][0] * ph;
     let gamma = 2.0 * v10.norm_sqr().sqrt().atan2(v00.norm_sqr().sqrt());
-    let sum = if v00.norm_sqr() > 1e-24 { -2.0 * v00.arg() } else { 0.0 };
-    let diff = if v10.norm_sqr() > 1e-24 { 2.0 * v10.arg() } else { 0.0 };
+    let sum = if v00.norm_sqr() > 1e-24 {
+        -2.0 * v00.arg()
+    } else {
+        0.0
+    };
+    let diff = if v10.norm_sqr() > 1e-24 {
+        2.0 * v10.arg()
+    } else {
+        0.0
+    };
     ((alpha), (sum + diff) / 2.0, gamma, (sum - diff) / 2.0)
 }
 
@@ -154,7 +168,13 @@ fn controlled_1q(out: &mut Vec<Lg>, ctrl: usize, t: usize, u: &Mat2) {
     out.push(Lg::Cx(ctrl, t));
     out.push(Lg::One(t, a));
     // P(α) pe control
-    out.push(Lg::One(ctrl, [[C64::ONE, C64::ZERO], [C64::ZERO, C64::from_polar(1.0, alpha)]]));
+    out.push(Lg::One(
+        ctrl,
+        [
+            [C64::ONE, C64::ZERO],
+            [C64::ZERO, C64::from_polar(1.0, alpha)],
+        ],
+    ));
 }
 
 fn ccx(out: &mut Vec<Lg>, c1: usize, c2: usize, t: usize) {
@@ -195,7 +215,13 @@ fn lower_op(out: &mut Vec<Lg>, op: &Op) -> Result<(), String> {
         (k, 0) => out.push(Lg::One(op.targets[0], k.matrix())),
         (Kind::X, 1) => out.push(Lg::Cx(op.controls[0], op.targets[0])),
         (k, 1) => controlled_1q(out, op.controls[0], op.targets[0], &k.matrix()),
-        _ => return Err(format!("poarta {} cu {} controale nu e suportată de transpilator", op.label(), nc)),
+        _ => {
+            return Err(format!(
+                "poarta {} cu {} controale nu e suportată de transpilator",
+                op.label(),
+                nc
+            ));
+        }
     }
     Ok(())
 }
@@ -250,8 +276,18 @@ fn cliffords() -> Vec<Mat2> {
     let mut v: Vec<Mat2> = vec![ID];
     let mut i = 0;
     let same = |a: &Mat2, b: &Mat2| {
-        let m = [[a[0][0], a[0][1], C64::ZERO, C64::ZERO], [a[1][0], a[1][1], C64::ZERO, C64::ZERO], [C64::ZERO; 4], [C64::ZERO; 4]];
-        let n = [[b[0][0], b[0][1], C64::ZERO, C64::ZERO], [b[1][0], b[1][1], C64::ZERO, C64::ZERO], [C64::ZERO; 4], [C64::ZERO; 4]];
+        let m = [
+            [a[0][0], a[0][1], C64::ZERO, C64::ZERO],
+            [a[1][0], a[1][1], C64::ZERO, C64::ZERO],
+            [C64::ZERO; 4],
+            [C64::ZERO; 4],
+        ];
+        let n = [
+            [b[0][0], b[0][1], C64::ZERO, C64::ZERO],
+            [b[1][0], b[1][1], C64::ZERO, C64::ZERO],
+            [C64::ZERO; 4],
+            [C64::ZERO; 4],
+        ];
         eq_phase(&m, &n)
     };
     while i < v.len() {
@@ -307,7 +343,9 @@ pub struct Target<'a> {
 }
 
 fn adjacent(t: &Target, a: usize, b: usize) -> bool {
-    t.coupling.iter().any(|&(x, y)| (x == a && y == b) || (x == b && y == a))
+    t.coupling
+        .iter()
+        .any(|&(x, y)| (x == a && y == b) || (x == b && y == a))
 }
 fn directed(t: &Target, a: usize, b: usize) -> bool {
     t.coupling.iter().any(|&(x, y)| x == a && y == b)
@@ -340,7 +378,13 @@ fn shortest_path(t: &Target, from: usize, to: usize) -> Option<Vec<usize>> {
     None
 }
 
-fn lower_cx(out: &mut Vec<Native>, t: &Target, a: usize, b: usize, ecr: &Option<([Mat2; 2], [Mat2; 2])>) {
+fn lower_cx(
+    out: &mut Vec<Native>,
+    t: &Target,
+    a: usize,
+    b: usize,
+    ecr: &Option<([Mat2; 2], [Mat2; 2])>,
+) {
     let h = h_m();
     match t.basis {
         Basis::Cx => {
@@ -385,7 +429,10 @@ fn lower_cx(out: &mut Vec<Native>, t: &Target, a: usize, b: usize, ecr: &Option<
 pub fn transpile(prog: &Program, target: &Target) -> Result<Transpiled, String> {
     let n = prog.n_qubits;
     if n > target.n_qubits {
-        return Err(format!("circuitul are {n} qubiți, backend-ul are {}", target.n_qubits));
+        return Err(format!(
+            "circuitul are {n} qubiți, backend-ul are {}",
+            target.n_qubits
+        ));
     }
     // 1. descompunere în 1q + CX
     let mut lg = vec![];
@@ -400,13 +447,21 @@ pub fn transpile(prog: &Program, target: &Target) -> Result<Transpiled, String> 
             }
             Instr::Measure { q, c } => measures.push((*q, *c)),
             Instr::Barrier => {}
-            _ => return Err("reset/if (circuite dinamice) nu sunt suportate pe calea hardware".into()),
+            _ => {
+                return Err(
+                    "reset/if (circuite dinamice) nu sunt suportate pe calea hardware".into(),
+                );
+            }
         }
     }
     // 2. rutare + peephole 1q
     let mut map: Vec<usize> = (0..n).collect(); // logic → fizic
     let mut pending: Vec<Mat2> = vec![ID; n];
-    let ecr = if target.basis == Basis::Ecr { Some(ecr_cx_identity().ok_or("nu găsesc identitatea ECR→CX")?) } else { None };
+    let ecr = if target.basis == Basis::Ecr {
+        Some(ecr_cx_identity().ok_or("nu găsesc identitatea ECR→CX")?)
+    } else {
+        None
+    };
     let mut out = vec![];
     let mut swaps = 0;
     let flush = |out: &mut Vec<Native>, map: &[usize], pending: &mut Vec<Mat2>, l: usize| {
@@ -418,7 +473,8 @@ pub fn transpile(prog: &Program, target: &Target) -> Result<Transpiled, String> 
             Lg::One(q, m) => pending[*q] = mul(m, &pending[*q]),
             Lg::Cx(a, b) => {
                 if !adjacent(target, map[*a], map[*b]) {
-                    let path = shortest_path(target, map[*a], map[*b]).ok_or("qubiți în componente neconectate")?;
+                    let path = shortest_path(target, map[*a], map[*b])
+                        .ok_or("qubiți în componente neconectate")?;
                     for w in 0..path.len() - 2 {
                         let (p, q) = (path[w], path[w + 1]);
                         for (x, y) in [(p, q), (q, p), (p, q)] {
@@ -444,7 +500,13 @@ pub fn transpile(prog: &Program, target: &Target) -> Result<Transpiled, String> 
         flush(&mut out, &map, &mut pending, l);
     }
     let n_clbits = measures.iter().map(|&(_, c)| c + 1).max().unwrap_or(0);
-    Ok(Transpiled { gates: out, measures: measures.iter().map(|&(q, c)| (map[q], c)).collect(), n_clbits, final_map: map, swaps })
+    Ok(Transpiled {
+        gates: out,
+        measures: measures.iter().map(|&(q, c)| (map[q], c)).collect(),
+        n_clbits,
+        final_map: map,
+        swaps,
+    })
 }
 
 /// Pentru verificare: transformă porțile native (fără ECR) în Program executabil pe simulator.

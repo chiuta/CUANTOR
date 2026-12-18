@@ -2,10 +2,15 @@
 
 mod i18n;
 use cuantor_core::examples::EXAMPLES;
-use i18n::{Lang, tr, trf};
 use cuantor_core::program::{fmt_angle, fmt_angle_q};
-use cuantor_core::{Analysis, Backend, Counts, Instr, Kind, NoiseModel, Op, Program, analyze, choose_backend, qasm, sample_with};
-use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
+use cuantor_core::{
+    Analysis, Backend, Counts, Instr, Kind, NoiseModel, Op, Program, analyze, choose_backend, qasm,
+    sample_with,
+};
+use eframe::egui::{
+    self, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2,
+};
+use i18n::{Lang, tr, trf};
 use std::f32::consts::{PI, TAU};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
@@ -18,9 +23,31 @@ const SIZES: [usize; 9] = [2, 5, 10, 20, 50, 100, 250, 500, 1000];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Tool {
-    H, X, Y, Z, S, Sdg, T, Tdg, Sx, P, Rx, Ry, Rz,
-    Cx, Cz, Cy, Ch, Cp, Crz, Swap, Ccx, Cswap,
-    Measure, Erase, Select,
+    H,
+    X,
+    Y,
+    Z,
+    S,
+    Sdg,
+    T,
+    Tdg,
+    Sx,
+    P,
+    Rx,
+    Ry,
+    Rz,
+    Cx,
+    Cz,
+    Cy,
+    Ch,
+    Cp,
+    Crz,
+    Swap,
+    Ccx,
+    Cswap,
+    Measure,
+    Erase,
+    Select,
 }
 
 const RED_ORANGE: Color32 = Color32::from_rgb(0xe8, 0x4a, 0x27);
@@ -35,11 +62,31 @@ impl Tool {
     }
     fn label_ro(self) -> &'static str {
         match self {
-            Tool::H => "H", Tool::X => "X", Tool::Y => "Y", Tool::Z => "Z", Tool::S => "S", Tool::Sdg => "S†",
-            Tool::T => "T", Tool::Tdg => "T†", Tool::Sx => "√X", Tool::P => "P", Tool::Rx => "RX", Tool::Ry => "RY",
-            Tool::Rz => "RZ", Tool::Cx => "CX", Tool::Cz => "CZ", Tool::Cy => "CY", Tool::Ch => "CH", Tool::Cp => "CP",
-            Tool::Crz => "CRZ", Tool::Swap => "SW", Tool::Ccx => "CCX", Tool::Cswap => "CSW", Tool::Measure => "M",
-            Tool::Erase => "Șt", Tool::Select => "Sel",
+            Tool::H => "H",
+            Tool::X => "X",
+            Tool::Y => "Y",
+            Tool::Z => "Z",
+            Tool::S => "S",
+            Tool::Sdg => "S†",
+            Tool::T => "T",
+            Tool::Tdg => "T†",
+            Tool::Sx => "√X",
+            Tool::P => "P",
+            Tool::Rx => "RX",
+            Tool::Ry => "RY",
+            Tool::Rz => "RZ",
+            Tool::Cx => "CX",
+            Tool::Cz => "CZ",
+            Tool::Cy => "CY",
+            Tool::Ch => "CH",
+            Tool::Cp => "CP",
+            Tool::Crz => "CRZ",
+            Tool::Swap => "SW",
+            Tool::Ccx => "CCX",
+            Tool::Cswap => "CSW",
+            Tool::Measure => "M",
+            Tool::Erase => "Șt",
+            Tool::Select => "Sel",
         }
     }
     fn tip(self) -> &'static str {
@@ -79,12 +126,23 @@ impl Tool {
             Tool::H => RED_ORANGE,
             Tool::X | Tool::Y | Tool::Sx | Tool::Rx | Tool::Ry => CRIMSON,
             Tool::Z | Tool::S | Tool::Sdg | Tool::T | Tool::Tdg | Tool::P | Tool::Rz => BLUE,
-            Tool::Cx | Tool::Cz | Tool::Cy | Tool::Ch | Tool::Cp | Tool::Crz | Tool::Swap | Tool::Ccx | Tool::Cswap => PURPLE,
+            Tool::Cx
+            | Tool::Cz
+            | Tool::Cy
+            | Tool::Ch
+            | Tool::Cp
+            | Tool::Crz
+            | Tool::Swap
+            | Tool::Ccx
+            | Tool::Cswap => PURPLE,
             Tool::Measure | Tool::Erase | Tool::Select => GREY,
         }
     }
     fn has_angle(self) -> bool {
-        matches!(self, Tool::P | Tool::Rx | Tool::Ry | Tool::Rz | Tool::Cp | Tool::Crz)
+        matches!(
+            self,
+            Tool::P | Tool::Rx | Tool::Ry | Tool::Rz | Tool::Cp | Tool::Crz
+        )
     }
     /// Câți qubiți cere poarta (1 pentru porți simple).
     fn arity(self) -> usize {
@@ -108,12 +166,28 @@ impl Tool {
     }
     fn make(self, qs: &[usize], a: f64) -> Option<Op> {
         let (kind, nc) = match self {
-            Tool::H => (Kind::H, 0), Tool::X => (Kind::X, 0), Tool::Y => (Kind::Y, 0), Tool::Z => (Kind::Z, 0),
-            Tool::S => (Kind::S, 0), Tool::Sdg => (Kind::Sdg, 0), Tool::T => (Kind::T, 0), Tool::Tdg => (Kind::Tdg, 0),
-            Tool::Sx => (Kind::Sx, 0), Tool::P => (Kind::P(a), 0), Tool::Rx => (Kind::Rx(a), 0), Tool::Ry => (Kind::Ry(a), 0),
-            Tool::Rz => (Kind::Rz(a), 0), Tool::Cx => (Kind::X, 1), Tool::Cz => (Kind::Z, 1), Tool::Cy => (Kind::Y, 1),
-            Tool::Ch => (Kind::H, 1), Tool::Cp => (Kind::P(a), 1), Tool::Crz => (Kind::Rz(a), 1), Tool::Swap => (Kind::Swap, 0),
-            Tool::Ccx => (Kind::X, 2), Tool::Cswap => (Kind::Swap, 1),
+            Tool::H => (Kind::H, 0),
+            Tool::X => (Kind::X, 0),
+            Tool::Y => (Kind::Y, 0),
+            Tool::Z => (Kind::Z, 0),
+            Tool::S => (Kind::S, 0),
+            Tool::Sdg => (Kind::Sdg, 0),
+            Tool::T => (Kind::T, 0),
+            Tool::Tdg => (Kind::Tdg, 0),
+            Tool::Sx => (Kind::Sx, 0),
+            Tool::P => (Kind::P(a), 0),
+            Tool::Rx => (Kind::Rx(a), 0),
+            Tool::Ry => (Kind::Ry(a), 0),
+            Tool::Rz => (Kind::Rz(a), 0),
+            Tool::Cx => (Kind::X, 1),
+            Tool::Cz => (Kind::Z, 1),
+            Tool::Cy => (Kind::Y, 1),
+            Tool::Ch => (Kind::H, 1),
+            Tool::Cp => (Kind::P(a), 1),
+            Tool::Crz => (Kind::Rz(a), 1),
+            Tool::Swap => (Kind::Swap, 0),
+            Tool::Ccx => (Kind::X, 2),
+            Tool::Cswap => (Kind::Swap, 1),
             _ => return None,
         };
         Some(Op::new(kind, qs[..nc].to_vec(), qs[nc..].to_vec()))
@@ -121,10 +195,31 @@ impl Tool {
 }
 
 const PALETTE: [Tool; 25] = [
-    Tool::H, Tool::Cx, Tool::Ccx, Tool::Swap, Tool::Cswap, Tool::Cz,
-    Tool::T, Tool::S, Tool::Z, Tool::Tdg, Tool::Sdg, Tool::P,
-    Tool::Rz, Tool::Cp, Tool::Crz, Tool::Cy, Tool::Ch, Tool::Measure,
-    Tool::Sx, Tool::X, Tool::Y, Tool::Rx, Tool::Ry, Tool::Select, Tool::Erase,
+    Tool::H,
+    Tool::Cx,
+    Tool::Ccx,
+    Tool::Swap,
+    Tool::Cswap,
+    Tool::Cz,
+    Tool::T,
+    Tool::S,
+    Tool::Z,
+    Tool::Tdg,
+    Tool::Sdg,
+    Tool::P,
+    Tool::Rz,
+    Tool::Cp,
+    Tool::Crz,
+    Tool::Cy,
+    Tool::Ch,
+    Tool::Measure,
+    Tool::Sx,
+    Tool::X,
+    Tool::Y,
+    Tool::Rx,
+    Tool::Ry,
+    Tool::Select,
+    Tool::Erase,
 ];
 
 // ---------------------------------------------------------------- model
@@ -281,7 +376,10 @@ impl App {
             ibm_busy: false,
             ibm_out: vec![],
         };
-        app.doc.cells.push(Cell { item: Item::Gate(Op::single(Kind::H, 0)), col: 0 });
+        app.doc.cells.push(Cell {
+            item: Item::Gate(Op::single(Kind::H, 0)),
+            col: 0,
+        });
         app.changed(ectx);
         app
     }
@@ -293,7 +391,12 @@ impl App {
     fn program_upto(&self, upto: Option<usize>) -> Program {
         let mut p = Program::new(self.doc.n);
         let _ = p.add_creg("c", self.doc.n);
-        let mut cells: Vec<&Cell> = self.doc.cells.iter().filter(|c| upto.is_none_or(|k| c.col < k)).collect();
+        let mut cells: Vec<&Cell> = self
+            .doc
+            .cells
+            .iter()
+            .filter(|c| upto.is_none_or(|k| c.col < k))
+            .collect();
         cells.sort_by_key(|c| c.col);
         for c in cells {
             match &c.item {
@@ -353,7 +456,11 @@ impl App {
         let id = self.gen_id;
         let prog = self.program_upto(self.step);
         let req = self.backend;
-        let k = if self.doc.n <= 5 { 1usize << self.doc.n } else { 32 };
+        let k = if self.doc.n <= 5 {
+            1usize << self.doc.n
+        } else {
+            32
+        };
         let tx = self.tx.clone();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
@@ -403,7 +510,15 @@ impl App {
                     let _ = txs.send(Msg::HwStatus(format!("IBM: {s}")));
                 })?;
                 let rows = c.results(&id)?;
-                Ok((format!("{} · {} porți 2q · {} swap-uri", cfg.backend, t.two_qubit_count(), t.swaps), rows))
+                Ok((
+                    format!(
+                        "{} · {} porți 2q · {} swap-uri",
+                        cfg.backend,
+                        t.two_qubit_count(),
+                        t.swaps
+                    ),
+                    rows,
+                ))
             })();
             let _ = tx.send(Msg::Hw(res));
             ctx.request_repaint();
@@ -438,7 +553,11 @@ impl App {
                     match r {
                         Ok((info, rows)) => {
                             let tot: usize = rows.iter().map(|r| r.1).sum::<usize>().max(1);
-                            self.ibm_out = std::iter::once(info).chain(rows.iter().take(12).map(|(k, n)| format!("{k}  {n}  {:.1}%", *n as f64 * 100.0 / tot as f64))).collect();
+                            self.ibm_out = std::iter::once(info)
+                                .chain(rows.iter().take(12).map(|(k, n)| {
+                                    format!("{k}  {n}  {:.1}%", *n as f64 * 100.0 / tot as f64)
+                                }))
+                                .collect();
                             self.status = tr("Rezultate IBM primite").into();
                         }
                         Err(e) => self.status = format!("IBM: {e}"),
@@ -497,7 +616,11 @@ impl App {
 
     // ---------------------------------------------------------------- colocare
     fn click_cell(&mut self, ctx: &egui::Context, q: usize, c: usize) {
-        let occ = self.doc.cells.iter().position(|x| x.col == c && x.qubits().contains(&q));
+        let occ = self
+            .doc
+            .cells
+            .iter()
+            .position(|x| x.col == c && x.qubits().contains(&q));
         match self.tool {
             Tool::Erase => {
                 self.pending = None;
@@ -522,7 +645,10 @@ impl App {
                     if let Some(i) = occ {
                         d.cells.remove(i);
                     }
-                    d.cells.push(Cell { item: Item::Measure(q), col: c });
+                    d.cells.push(Cell {
+                        item: Item::Measure(q),
+                        col: c,
+                    });
                 });
             }
             t if t.arity() == 1 => {
@@ -542,7 +668,10 @@ impl App {
                         if let Some(i) = occ {
                             d.cells.remove(i);
                         }
-                        d.cells.push(Cell { item: Item::Gate(op), col: c });
+                        d.cells.push(Cell {
+                            item: Item::Gate(op),
+                            col: c,
+                        });
                     });
                 }
             }
@@ -559,12 +688,24 @@ impl App {
                     }
                     _ => self.pending = Some((c, vec![q])),
                 }
-                let done = self.pending.as_ref().is_some_and(|(_, qs)| qs.len() == t.arity());
+                let done = self
+                    .pending
+                    .as_ref()
+                    .is_some_and(|(_, qs)| qs.len() == t.arity());
                 if done {
                     let (_, qs) = self.pending.take().unwrap();
-                    let a = if t.has_angle() { parse_angle(&self.angle_text).unwrap_or(std::f64::consts::FRAC_PI_2) } else { 0.0 };
+                    let a = if t.has_angle() {
+                        parse_angle(&self.angle_text).unwrap_or(std::f64::consts::FRAC_PI_2)
+                    } else {
+                        0.0
+                    };
                     if let Some(op) = t.make(&qs, a) {
-                        self.mutate(ctx, |d| d.cells.push(Cell { item: Item::Gate(op), col: c }));
+                        self.mutate(ctx, |d| {
+                            d.cells.push(Cell {
+                                item: Item::Gate(op),
+                                col: c,
+                            })
+                        });
                     }
                 }
             }
@@ -584,9 +725,21 @@ fn phase_color(phase: f64) -> Color32 {
 fn draw_gate_box(p: &egui::Painter, center: Pos2, label: &str, color: Color32, sub: Option<&str>) {
     let r = Rect::from_center_size(center, vec2(34.0, 34.0));
     p.rect_filled(r, 4.0, color);
-    p.text(center - vec2(0.0, if sub.is_some() { 3.0 } else { 0.0 }), Align2::CENTER_CENTER, label, FontId::proportional(15.0), Color32::WHITE);
+    p.text(
+        center - vec2(0.0, if sub.is_some() { 3.0 } else { 0.0 }),
+        Align2::CENTER_CENTER,
+        label,
+        FontId::proportional(15.0),
+        Color32::WHITE,
+    );
     if let Some(s) = sub {
-        p.text(center + vec2(0.0, 11.0), Align2::CENTER_CENTER, s, FontId::proportional(9.0), Color32::WHITE);
+        p.text(
+            center + vec2(0.0, 11.0),
+            Align2::CENTER_CENTER,
+            s,
+            FontId::proportional(9.0),
+            Color32::WHITE,
+        );
     }
 }
 
@@ -601,7 +754,13 @@ fn draw_dial(p: &egui::Painter, c: Pos2, p1: f64) {
         if y >= level {
             let dy = y - c.y;
             let hw = (r * r - dy * dy).max(0.0).sqrt();
-            p.line_segment([pos2(c.x - hw, y), pos2(c.x + hw, y)], Stroke::new(2.0 * r / steps as f32 + 0.5, Color32::from_rgb(0x4d, 0x8d, 0xff)));
+            p.line_segment(
+                [pos2(c.x - hw, y), pos2(c.x + hw, y)],
+                Stroke::new(
+                    2.0 * r / steps as f32 + 0.5,
+                    Color32::from_rgb(0x4d, 0x8d, 0xff),
+                ),
+            );
         }
     }
     p.circle_stroke(c, r, Stroke::new(1.5, Color32::from_gray(200)));
@@ -631,21 +790,37 @@ fn draw_qsphere(ui: &mut egui::Ui, app: &mut App, size: egui::Vec2) {
         let pts: Vec<Pos2> = (0..=64)
             .map(|i| {
                 let ph = TAU * i as f32 / 64.0;
-                let q = proj(app.view, lat.sin() * ph.cos(), lat.sin() * ph.sin(), lat.cos());
+                let q = proj(
+                    app.view,
+                    lat.sin() * ph.cos(),
+                    lat.sin() * ph.sin(),
+                    lat.cos(),
+                );
                 pos2(c.x + r * q.0, c.y + r * q.1)
             })
             .collect();
-        p.add(egui::Shape::line(pts, Stroke::new(0.8, Color32::from_gray(55))));
+        p.add(egui::Shape::line(
+            pts,
+            Stroke::new(0.8, Color32::from_gray(55)),
+        ));
     }
     let Some(a) = app.analysis.as_ref() else {
-        p.text(c, Align2::CENTER_CENTER, tr("se calculează…"), FontId::proportional(13.0), Color32::GRAY);
+        p.text(
+            c,
+            Align2::CENTER_CENTER,
+            tr("se calculează…"),
+            FontId::proportional(13.0),
+            Color32::GRAY,
+        );
         return;
     };
     let n = a.n.max(1);
     // grupare pe greutate Hamming
     let mut by_w: std::collections::BTreeMap<usize, Vec<usize>> = Default::default();
     for (i, t) in a.top.iter().enumerate() {
-        by_w.entry(t.bits.chars().filter(|&ch| ch == '1').count()).or_default().push(i);
+        by_w.entry(t.bits.chars().filter(|&ch| ch == '1').count())
+            .or_default()
+            .push(i);
     }
     let mut draws: Vec<(f32, usize)> = vec![];
     let mut pts = vec![];
@@ -655,7 +830,12 @@ fn draw_qsphere(ui: &mut egui::Ui, app: &mut App, size: egui::Vec2) {
         sorted.sort_by(|&x, &y| a.top[x].bits.cmp(&a.top[y].bits));
         for (k, &i) in sorted.iter().enumerate() {
             let lon = TAU * k as f32 / sorted.len().max(1) as f32 + 0.3;
-            let q = proj(app.view, lat.sin() * lon.cos(), lat.sin() * lon.sin(), lat.cos());
+            let q = proj(
+                app.view,
+                lat.sin() * lon.cos(),
+                lat.sin() * lon.sin(),
+                lat.cos(),
+            );
             pts.push((i, pos2(c.x + r * q.0, c.y + r * q.1), q.2));
             draws.push((q.2, pts.len() - 1));
         }
@@ -679,14 +859,24 @@ fn draw_qsphere(ui: &mut egui::Ui, app: &mut App, size: egui::Vec2) {
             let mut s = String::new();
             if app.show_state {
                 let b = &t.bits;
-                s = if b.len() > 10 { format!("|{}…{}>", &b[..4], &b[b.len() - 4..]) } else { format!("|{b}>") };
+                s = if b.len() > 10 {
+                    format!("|{}…{}>", &b[..4], &b[b.len() - 4..])
+                } else {
+                    format!("|{b}>")
+                };
             }
             if app.show_phase {
                 if let Some(z) = t.amp {
                     s = format!("{s} {}", fmt_angle(z.arg()));
                 }
             }
-            p.text(pos + vec2(0.0, -rad - 7.0), Align2::CENTER_CENTER, s, FontId::monospace(10.0), Color32::from_gray(210));
+            p.text(
+                pos + vec2(0.0, -rad - 7.0),
+                Align2::CENTER_CENTER,
+                s,
+                FontId::monospace(10.0),
+                Color32::from_gray(210),
+            );
             labeled += 1;
         }
     }
@@ -696,31 +886,72 @@ fn draw_qsphere(ui: &mut egui::Ui, app: &mut App, size: egui::Vec2) {
         let a0 = TAU * i as f32 / 72.0;
         let a1 = TAU * (i + 1) as f32 / 72.0;
         let col = phase_color(a0 as f64 + 0.04);
-        p.line_segment([pos2(rc.x + 20.0 * a0.cos(), rc.y - 20.0 * a0.sin()), pos2(rc.x + 20.0 * a1.cos(), rc.y - 20.0 * a1.sin())], Stroke::new(6.0, col));
+        p.line_segment(
+            [
+                pos2(rc.x + 20.0 * a0.cos(), rc.y - 20.0 * a0.sin()),
+                pos2(rc.x + 20.0 * a1.cos(), rc.y - 20.0 * a1.sin()),
+            ],
+            Stroke::new(6.0, col),
+        );
     }
-    p.text(rc, Align2::CENTER_CENTER, tr("Fază"), FontId::proportional(10.0), Color32::LIGHT_GRAY);
-    for (txt, dx, dy) in [("0", 34.0, 0.0), ("π/2", 0.0, -33.0), ("π", -32.0, 0.0), ("3π/2", 0.0, 33.0)] {
-        p.text(rc + vec2(dx, dy), Align2::CENTER_CENTER, txt, FontId::proportional(10.0), Color32::GRAY);
+    p.text(
+        rc,
+        Align2::CENTER_CENTER,
+        tr("Fază"),
+        FontId::proportional(10.0),
+        Color32::LIGHT_GRAY,
+    );
+    for (txt, dx, dy) in [
+        ("0", 34.0, 0.0),
+        ("π/2", 0.0, -33.0),
+        ("π", -32.0, 0.0),
+        ("3π/2", 0.0, 33.0),
+    ] {
+        p.text(
+            rc + vec2(dx, dy),
+            Align2::CENTER_CENTER,
+            txt,
+            FontId::proportional(10.0),
+            Color32::GRAY,
+        );
     }
 }
 
 fn draw_probs(ui: &mut egui::Ui, app: &App, size: egui::Vec2) {
     let (resp, p) = ui.allocate_painter(size, Sense::hover());
     let rect = resp.rect;
-    let plot = Rect::from_min_max(pos2(rect.min.x + 38.0, rect.min.y + 8.0), pos2(rect.max.x - 8.0, rect.max.y - 54.0));
+    let plot = Rect::from_min_max(
+        pos2(rect.min.x + 38.0, rect.min.y + 8.0),
+        pos2(rect.max.x - 8.0, rect.max.y - 54.0),
+    );
     for k in 0..=5 {
         let y = plot.max.y - plot.height() * k as f32 / 5.0;
-        p.line_segment([pos2(plot.min.x, y), pos2(plot.max.x, y)], Stroke::new(0.8, Color32::from_gray(60)));
-        p.text(pos2(plot.min.x - 6.0, y), Align2::RIGHT_CENTER, format!("{}", k * 20), FontId::proportional(10.0), Color32::GRAY);
+        p.line_segment(
+            [pos2(plot.min.x, y), pos2(plot.max.x, y)],
+            Stroke::new(0.8, Color32::from_gray(60)),
+        );
+        p.text(
+            pos2(plot.min.x - 6.0, y),
+            Align2::RIGHT_CENTER,
+            format!("{}", k * 20),
+            FontId::proportional(10.0),
+            Color32::GRAY,
+        );
     }
     let mut rows: Vec<(String, f64, Option<f64>)> = vec![];
     match app.bl {
         BottomLeft::Probs => {
             if let Some(a) = &app.analysis {
-                let mut v: Vec<_> = a.top.iter().map(|t| (t.bits.clone(), t.prob, None)).collect();
+                let mut v: Vec<_> = a
+                    .top
+                    .iter()
+                    .map(|t| (t.bits.clone(), t.prob, None))
+                    .collect();
                 if a.n <= 5 {
                     // toate 2^n stările, în ordine
-                    let mut all: Vec<(String, f64, Option<f64>)> = (0..1usize << a.n).map(|i| (format!("{:0w$b}", i, w = a.n), 0.0, None)).collect();
+                    let mut all: Vec<(String, f64, Option<f64>)> = (0..1usize << a.n)
+                        .map(|i| (format!("{:0w$b}", i, w = a.n), 0.0, None))
+                        .collect();
                     for (b, pr, _) in v {
                         if let Ok(i) = usize::from_str_radix(&b, 2) {
                             all[i].1 = pr;
@@ -740,7 +971,17 @@ fn draw_probs(ui: &mut egui::Ui, app: &App, size: egui::Vec2) {
         }
     }
     if rows.is_empty() {
-        p.text(plot.center(), Align2::CENTER_CENTER, if app.bl == BottomLeft::Shots { tr("Apasă «Rulează» pentru măsurători") } else { tr("se calculează…") }, FontId::proportional(13.0), Color32::GRAY);
+        p.text(
+            plot.center(),
+            Align2::CENTER_CENTER,
+            if app.bl == BottomLeft::Shots {
+                tr("Apasă «Rulează» pentru măsurători")
+            } else {
+                tr("se calculează…")
+            },
+            FontId::proportional(13.0),
+            Color32::GRAY,
+        );
         return;
     }
     let slot = plot.width() / rows.len() as f32;
@@ -748,17 +989,47 @@ fn draw_probs(ui: &mut egui::Ui, app: &App, size: egui::Vec2) {
     for (i, (bits, pr, _)) in rows.iter().enumerate() {
         let x = plot.min.x + slot * (i as f32 + 0.5);
         let h = plot.height() * (*pr as f32).clamp(0.0, 1.0);
-        p.rect_filled(Rect::from_min_max(pos2(x - bw / 2.0, plot.max.y - h), pos2(x + bw / 2.0, plot.max.y)), 0.0, Color32::from_rgb(0x33, 0x9a, 0xff));
-        let label = if bits.len() > 12 { format!("{}…{}", &bits[..4], &bits[bits.len() - 4..]) } else { bits.clone() };
+        p.rect_filled(
+            Rect::from_min_max(
+                pos2(x - bw / 2.0, plot.max.y - h),
+                pos2(x + bw / 2.0, plot.max.y),
+            ),
+            0.0,
+            Color32::from_rgb(0x33, 0x9a, 0xff),
+        );
+        let label = if bits.len() > 12 {
+            format!("{}…{}", &bits[..4], &bits[bits.len() - 4..])
+        } else {
+            bits.clone()
+        };
         if slot >= 11.0 {
             let galley = p.layout_no_wrap(label, FontId::monospace(9.0), Color32::GRAY);
-            p.add(egui::epaint::TextShape::new(pos2(x - 5.0, plot.max.y + 4.0), galley, Color32::GRAY).with_angle(PI / 2.0));
+            p.add(
+                egui::epaint::TextShape::new(
+                    pos2(x - 5.0, plot.max.y + 4.0),
+                    galley,
+                    Color32::GRAY,
+                )
+                .with_angle(PI / 2.0),
+            );
         }
         if *pr > 0.004 && h > 12.0 {
-            p.text(pos2(x, plot.max.y - h - 7.0), Align2::CENTER_CENTER, format!("{:.0}", pr * 100.0), FontId::proportional(9.0), Color32::LIGHT_GRAY);
+            p.text(
+                pos2(x, plot.max.y - h - 7.0),
+                Align2::CENTER_CENTER,
+                format!("{:.0}", pr * 100.0),
+                FontId::proportional(9.0),
+                Color32::LIGHT_GRAY,
+            );
         }
     }
-    p.text(pos2(rect.min.x + 4.0, rect.min.y + 6.0), Align2::LEFT_TOP, "%", FontId::proportional(10.0), Color32::GRAY);
+    p.text(
+        pos2(rect.min.x + 4.0, rect.min.y + 6.0),
+        Align2::LEFT_TOP,
+        "%",
+        FontId::proportional(10.0),
+        Color32::GRAY,
+    );
 }
 
 // ---------------------------------------------------------------- UI principal
@@ -786,7 +1057,11 @@ impl App {
     fn top_bar(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::Panel::top("top").show(ui, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
-                ui.label(egui::RichText::new("CUANTOR Composer").strong().color(Color32::from_rgb(0x8a, 0xb4, 0xff)));
+                ui.label(
+                    egui::RichText::new("CUANTOR Composer")
+                        .strong()
+                        .color(Color32::from_rgb(0x8a, 0xb4, 0xff)),
+                );
                 ui.separator();
                 ui.menu_button(tr("Fișier"), |ui| {
                     if ui.button(tr("Nou")).clicked() {
@@ -804,7 +1079,10 @@ impl App {
                                 self.load_qasm(ctx, &t);
                                 self.status = trf("Deschis {}", &[&self.file_path]);
                             }
-                            Err(e) => self.status = trf("Nu pot citi {}: {}", &[&self.file_path, &e.to_string()]),
+                            Err(e) => {
+                                self.status =
+                                    trf("Nu pot citi {}: {}", &[&self.file_path, &e.to_string()])
+                            }
                         }
                         ui.close();
                     }
@@ -812,7 +1090,9 @@ impl App {
                         let t = self.program_upto(None).to_qasm3();
                         self.status = match std::fs::write(&self.file_path, t) {
                             Ok(()) => trf("Salvat {}", &[&self.file_path]),
-                            Err(e) => trf("Nu pot scrie {}: {}", &[&self.file_path, &e.to_string()]),
+                            Err(e) => {
+                                trf("Nu pot scrie {}: {}", &[&self.file_path, &e.to_string()])
+                            }
                         };
                         ui.close();
                     }
@@ -832,7 +1112,10 @@ impl App {
                     });
                 });
                 ui.menu_button(tr("Editare"), |ui| {
-                    if ui.add_enabled(!self.undo.is_empty(), egui::Button::new(tr("Anulează"))).clicked() {
+                    if ui
+                        .add_enabled(!self.undo.is_empty(), egui::Button::new(tr("Anulează")))
+                        .clicked()
+                    {
                         if let Some(d) = self.undo.pop() {
                             self.redo.push(self.doc.clone());
                             self.doc = d;
@@ -840,7 +1123,10 @@ impl App {
                         }
                         ui.close();
                     }
-                    if ui.add_enabled(!self.redo.is_empty(), egui::Button::new(tr("Refă"))).clicked() {
+                    if ui
+                        .add_enabled(!self.redo.is_empty(), egui::Button::new(tr("Refă")))
+                        .clicked()
+                    {
                         if let Some(d) = self.redo.pop() {
                             self.undo.push(self.doc.clone());
                             self.doc = d;
@@ -854,18 +1140,28 @@ impl App {
                     }
                 });
                 ui.menu_button(tr("Vizualizare"), |ui| {
-                    ui.checkbox(&mut self.inspect, tr("Inspectare (matricea porții la hover)"));
+                    ui.checkbox(
+                        &mut self.inspect,
+                        tr("Inspectare (matricea porții la hover)"),
+                    );
                 });
                 ui.separator();
                 ui.label(tr("Qubiți:"));
                 let mut n = self.doc.n;
-                egui::ComboBox::from_id_salt("nq").selected_text(n.to_string()).width(60.0).show_ui(ui, |ui| {
-                    for s in SIZES {
-                        ui.selectable_value(&mut n, s, s.to_string());
-                    }
-                });
+                egui::ComboBox::from_id_salt("nq")
+                    .selected_text(n.to_string())
+                    .width(60.0)
+                    .show_ui(ui, |ui| {
+                        for s in SIZES {
+                            ui.selectable_value(&mut n, s, s.to_string());
+                        }
+                    });
                 let mut dn = n;
-                ui.add(egui::DragValue::new(&mut dn).range(1..=cuantor_core::MAX_QUBITS_TOTAL).speed(0.2));
+                ui.add(
+                    egui::DragValue::new(&mut dn)
+                        .range(1..=cuantor_core::MAX_QUBITS_TOTAL)
+                        .speed(0.2),
+                );
                 if dn != self.doc.n {
                     self.mutate(ctx, |d| d.n = dn);
                 } else if n != self.doc.n {
@@ -873,37 +1169,51 @@ impl App {
                 }
                 ui.label(tr("Motor:"));
                 let before = self.backend;
-                egui::ComboBox::from_id_salt("be").selected_text(self.backend.name()).show_ui(ui, |ui| {
-                    for b in Backend::ALL {
-                        ui.selectable_value(&mut self.backend, b, b.name());
-                    }
-                });
+                egui::ComboBox::from_id_salt("be")
+                    .selected_text(self.backend.name())
+                    .show_ui(ui, |ui| {
+                        for b in Backend::ALL {
+                            ui.selectable_value(&mut self.backend, b, b.name());
+                        }
+                    });
                 if before != self.backend {
                     self.changed(ctx);
                 }
                 ui.label(tr("Limbă:"));
                 let mut lang = i18n::get();
-                egui::ComboBox::from_id_salt("lang").selected_text(lang.name()).show_ui(ui, |ui| {
-                    for l in Lang::ALL {
-                        ui.selectable_value(&mut lang, l, l.name());
-                    }
-                });
+                egui::ComboBox::from_id_salt("lang")
+                    .selected_text(lang.name())
+                    .show_ui(ui, |ui| {
+                        for l in Lang::ALL {
+                            ui.selectable_value(&mut lang, l, l.name());
+                        }
+                    });
                 if lang != i18n::get() {
                     i18n::set(lang);
                     lang.save();
                     self.refresh_code();
                 }
-                let run = ui.add_enabled(!self.run_busy, egui::Button::new(egui::RichText::new(tr("Rulează")).strong()).fill(Color32::from_rgb(0x42, 0x3b, 0xd9)));
+                let run = ui.add_enabled(
+                    !self.run_busy,
+                    egui::Button::new(egui::RichText::new(tr("Rulează")).strong())
+                        .fill(Color32::from_rgb(0x42, 0x3b, 0xd9)),
+                );
                 if run.clicked() {
                     self.run_shots(ctx);
                 }
             });
             ui.horizontal(|ui| {
                 let p = self.program_upto(None);
-                let active = choose_backend(&p, self.backend).map(|b| b.name().to_string()).unwrap_or_else(|e| format!("⚠ {e}"));
+                let active = choose_backend(&p, self.backend)
+                    .map(|b| b.name().to_string())
+                    .unwrap_or_else(|e| format!("⚠ {e}"));
                 ui.small(format!("{} {active}", tr("Motor activ:")));
                 if let Some(a) = &self.analysis {
-                    ui.small(format!("· {} ≈ {}", tr("memorie"), human_bytes(a.memory_bytes)));
+                    ui.small(format!(
+                        "· {} ≈ {}",
+                        tr("memorie"),
+                        human_bytes(a.memory_bytes)
+                    ));
                     if let Some(s) = a.support {
                         ui.small(format!("· {s} {}", tr("amplitudini nenule")));
                     }
@@ -1028,111 +1338,170 @@ impl App {
     }
 
     fn code_panel(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        egui::Panel::right("code").default_size(330.0).resizable(true).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let before = self.code_fmt;
-                egui::ComboBox::from_id_salt("fmt")
-                    .selected_text(match self.code_fmt {
-                        CodeFmt::Qasm3 => "OpenQASM 3.0",
-                        CodeFmt::Qasm2 => "OpenQASM 2.0",
-                        CodeFmt::Qiskit => "Qiskit (doar citire)",
-                    })
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.code_fmt, CodeFmt::Qasm3, "OpenQASM 3.0");
-                        ui.selectable_value(&mut self.code_fmt, CodeFmt::Qasm2, "OpenQASM 2.0");
-                        ui.selectable_value(&mut self.code_fmt, CodeFmt::Qiskit, "Qiskit (doar citire)");
-                    });
-                if before != self.code_fmt {
-                    self.code_dirty = false;
-                    self.refresh_code();
+        egui::Panel::right("code")
+            .default_size(330.0)
+            .resizable(true)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let before = self.code_fmt;
+                    egui::ComboBox::from_id_salt("fmt")
+                        .selected_text(match self.code_fmt {
+                            CodeFmt::Qasm3 => "OpenQASM 3.0",
+                            CodeFmt::Qasm2 => "OpenQASM 2.0",
+                            CodeFmt::Qiskit => "Qiskit (doar citire)",
+                        })
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.code_fmt, CodeFmt::Qasm3, "OpenQASM 3.0");
+                            ui.selectable_value(&mut self.code_fmt, CodeFmt::Qasm2, "OpenQASM 2.0");
+                            ui.selectable_value(
+                                &mut self.code_fmt,
+                                CodeFmt::Qiskit,
+                                "Qiskit (doar citire)",
+                            );
+                        });
+                    if before != self.code_fmt {
+                        self.code_dirty = false;
+                        self.refresh_code();
+                    }
+                    if ui.button(tr("Copiază")).clicked() {
+                        ctx.copy_text(self.code.clone());
+                    }
+                });
+                let editable = self.code_fmt != CodeFmt::Qiskit;
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    let mut text = self.code.clone();
+                    let r = ui.add_enabled(
+                        editable,
+                        egui::TextEdit::multiline(&mut text)
+                            .font(FontId::monospace(12.0))
+                            .desired_width(f32::INFINITY)
+                            .desired_rows(24),
+                    );
+                    if r.changed() {
+                        self.code = text;
+                        self.code_dirty = true;
+                    }
+                });
+                if editable && self.code_dirty && ui.button(tr("Aplică în circuit")).clicked() {
+                    let t = self.code.clone();
+                    self.load_qasm(ctx, &t);
                 }
-                if ui.button(tr("Copiază")).clicked() {
-                    ctx.copy_text(self.code.clone());
+                if !self.code_err.is_empty() {
+                    ui.colored_label(Color32::LIGHT_RED, &self.code_err);
                 }
             });
-            let editable = self.code_fmt != CodeFmt::Qiskit;
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                let mut text = self.code.clone();
-                let r = ui.add_enabled(editable, egui::TextEdit::multiline(&mut text).font(FontId::monospace(12.0)).desired_width(f32::INFINITY).desired_rows(24));
-                if r.changed() {
-                    self.code = text;
-                    self.code_dirty = true;
-                }
-            });
-            if editable && self.code_dirty && ui.button(tr("Aplică în circuit")).clicked() {
-                let t = self.code.clone();
-                self.load_qasm(ctx, &t);
-            }
-            if !self.code_err.is_empty() {
-                ui.colored_label(Color32::LIGHT_RED, &self.code_err);
-            }
-        });
     }
 
     fn bottom_panels(&mut self, ui: &mut egui::Ui) {
-        egui::Panel::bottom("bottom").default_size(300.0).resizable(true).show(ui, |ui| {
-            let w = ui.available_width();
-            let h = ui.available_height().max(180.0);
-            ui.horizontal_top(|ui| {
-                ui.vertical(|ui| {
-                    ui.set_width(w * 0.5 - 8.0);
-                    ui.horizontal(|ui| {
-                        egui::ComboBox::from_id_salt("bl").selected_text(if self.bl == BottomLeft::Probs { tr("Probabilități") } else { tr("Rezultate măsurare") }).show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.bl, BottomLeft::Probs, tr("Probabilități"));
-                            ui.selectable_value(&mut self.bl, BottomLeft::Shots, tr("Rezultate măsurare"));
+        egui::Panel::bottom("bottom")
+            .default_size(300.0)
+            .resizable(true)
+            .show(ui, |ui| {
+                let w = ui.available_width();
+                let h = ui.available_height().max(180.0);
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(w * 0.5 - 8.0);
+                        ui.horizontal(|ui| {
+                            egui::ComboBox::from_id_salt("bl")
+                                .selected_text(if self.bl == BottomLeft::Probs {
+                                    tr("Probabilități")
+                                } else {
+                                    tr("Rezultate măsurare")
+                                })
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(
+                                        &mut self.bl,
+                                        BottomLeft::Probs,
+                                        tr("Probabilități"),
+                                    );
+                                    ui.selectable_value(
+                                        &mut self.bl,
+                                        BottomLeft::Shots,
+                                        tr("Rezultate măsurare"),
+                                    );
+                                });
+                            if let Some(a) = &self.analysis {
+                                if !a.top_exact && self.bl == BottomLeft::Probs {
+                                    ui.small(trf(
+                                        "eșantion din {} rulări",
+                                        &[&a.samples_used.to_string()],
+                                    ));
+                                }
+                            }
+                            if self.run_busy {
+                                ui.spinner();
+                            }
                         });
-                        if let Some(a) = &self.analysis {
-                            if !a.top_exact && self.bl == BottomLeft::Probs {
-                                ui.small(trf("eșantion din {} rulări", &[&a.samples_used.to_string()]));
+                        if let Some(e) = &self.analysis_err {
+                            ui.colored_label(Color32::LIGHT_RED, e);
+                        }
+                        draw_probs(ui, self, vec2(ui.available_width(), h - 34.0));
+                    });
+                    ui.separator();
+                    ui.vertical(|ui| {
+                        ui.horizontal(|ui| {
+                            egui::ComboBox::from_id_salt("br")
+                                .selected_text(if self.br == BottomRight::QSphere {
+                                    tr("Q-sferă")
+                                } else {
+                                    tr("Vector de stare")
+                                })
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(
+                                        &mut self.br,
+                                        BottomRight::QSphere,
+                                        tr("Q-sferă"),
+                                    );
+                                    ui.selectable_value(
+                                        &mut self.br,
+                                        BottomRight::StateVec,
+                                        tr("Vector de stare"),
+                                    );
+                                });
+                            ui.checkbox(&mut self.show_state, tr("Stare"));
+                            ui.checkbox(&mut self.show_phase, tr("Unghi de fază"));
+                        });
+                        match self.br {
+                            BottomRight::QSphere => {
+                                let size = vec2(ui.available_width(), h - 34.0);
+                                draw_qsphere(ui, self, size);
+                            }
+                            BottomRight::StateVec => {
+                                egui::ScrollArea::vertical()
+                                    .max_height(h - 40.0)
+                                    .show(ui, |ui| {
+                                        if let Some(a) = &self.analysis {
+                                            if !a.stabilizers.is_empty() {
+                                                ui.label("Generatori de stabilizatori:");
+                                                for s in &a.stabilizers {
+                                                    ui.monospace(s);
+                                                }
+                                                ui.separator();
+                                            }
+                                            for t in &a.top {
+                                                match t.amp {
+                                                    Some(z) => ui.monospace(format!(
+                                                        "|{}>  {:+.4}{:+.4}i   {:.2}%",
+                                                        t.bits,
+                                                        z.re,
+                                                        z.im,
+                                                        t.prob * 100.0
+                                                    )),
+                                                    None => ui.monospace(format!(
+                                                        "|{}>  ≈ {:.2}%",
+                                                        t.bits,
+                                                        t.prob * 100.0
+                                                    )),
+                                                };
+                                            }
+                                        }
+                                    });
                             }
                         }
-                        if self.run_busy {
-                            ui.spinner();
-                        }
                     });
-                    if let Some(e) = &self.analysis_err {
-                        ui.colored_label(Color32::LIGHT_RED, e);
-                    }
-                    draw_probs(ui, self, vec2(ui.available_width(), h - 34.0));
-                });
-                ui.separator();
-                ui.vertical(|ui| {
-                    ui.horizontal(|ui| {
-                        egui::ComboBox::from_id_salt("br").selected_text(if self.br == BottomRight::QSphere { tr("Q-sferă") } else { tr("Vector de stare") }).show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.br, BottomRight::QSphere, tr("Q-sferă"));
-                            ui.selectable_value(&mut self.br, BottomRight::StateVec, tr("Vector de stare"));
-                        });
-                        ui.checkbox(&mut self.show_state, tr("Stare"));
-                        ui.checkbox(&mut self.show_phase, tr("Unghi de fază"));
-                    });
-                    match self.br {
-                        BottomRight::QSphere => {
-                            let size = vec2(ui.available_width(), h - 34.0);
-                            draw_qsphere(ui, self, size);
-                        }
-                        BottomRight::StateVec => {
-                            egui::ScrollArea::vertical().max_height(h - 40.0).show(ui, |ui| {
-                                if let Some(a) = &self.analysis {
-                                    if !a.stabilizers.is_empty() {
-                                        ui.label("Generatori de stabilizatori:");
-                                        for s in &a.stabilizers {
-                                            ui.monospace(s);
-                                        }
-                                        ui.separator();
-                                    }
-                                    for t in &a.top {
-                                        match t.amp {
-                                            Some(z) => ui.monospace(format!("|{}>  {:+.4}{:+.4}i   {:.2}%", t.bits, z.re, z.im, t.prob * 100.0)),
-                                            None => ui.monospace(format!("|{}>  ≈ {:.2}%", t.bits, t.prob * 100.0)),
-                                        };
-                                    }
-                                }
-                            });
-                        }
-                    }
                 });
             });
-        });
     }
 
     fn circuit_panel(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
@@ -1141,131 +1510,259 @@ impl App {
                 let total = self.total_cols();
                 let mut k = self.step.unwrap_or(total).min(total);
                 ui.label(tr("Starea după pasul:"));
-                if ui.add_enabled(total > 0, egui::Slider::new(&mut k, 0..=total.max(1))).changed() {
+                if ui
+                    .add_enabled(total > 0, egui::Slider::new(&mut k, 0..=total.max(1)))
+                    .changed()
+                {
                     self.step = if k >= total { None } else { Some(k) };
                     self.spawn_analysis(ctx);
                 }
             });
             let n = self.doc.n;
             let cols = (self.total_cols() + 6).max(16);
-            let size = vec2(LABEL_W + cols as f32 * CELL + DIAL_W + 20.0, n as f32 * CELL + 6.0);
-            let occ: std::collections::HashMap<(usize, usize), usize> = self.doc.cells.iter().enumerate().flat_map(|(i, c)| c.qubits().into_iter().map(move |q| ((q, c.col), i))).collect();
+            let size = vec2(
+                LABEL_W + cols as f32 * CELL + DIAL_W + 20.0,
+                n as f32 * CELL + 6.0,
+            );
+            let occ: std::collections::HashMap<(usize, usize), usize> = self
+                .doc
+                .cells
+                .iter()
+                .enumerate()
+                .flat_map(|(i, c)| c.qubits().into_iter().map(move |q| ((q, c.col), i)))
+                .collect();
             let mut clicked: Option<(usize, usize)> = None;
             let mut hover_tip: Option<String> = None;
-            egui::ScrollArea::both().auto_shrink([false, false]).show_viewport(ui, |ui, viewport| {
-                let (resp, p) = ui.allocate_painter(size, Sense::click());
-                let origin = resp.rect.min;
-                let r0 = ((viewport.min.y / CELL).floor().max(0.0) as usize).min(n);
-                let r1 = (((viewport.max.y / CELL).ceil() as usize) + 1).min(n);
-                let c0 = (((viewport.min.x - LABEL_W) / CELL).floor().max(0.0) as usize).min(cols);
-                let c1 = ((((viewport.max.x - LABEL_W) / CELL).ceil().max(0.0) as usize) + 1).min(cols);
-                let wire = Color32::from_gray(95);
-                for q in r0..r1 {
-                    let y = origin.y + q as f32 * CELL + CELL / 2.0;
-                    p.line_segment([pos2(origin.x + viewport.min.x.max(0.0) + LABEL_W - 4.0, y), pos2(origin.x + LABEL_W + cols as f32 * CELL, y)], Stroke::new(1.5, wire));
-                }
-                // conectori verticali
-                for c in &self.doc.cells {
-                    let qs = c.qubits();
-                    if qs.len() > 1 && c.col >= c0 && c.col < c1 {
-                        let (mn, mx) = (*qs.iter().min().unwrap(), *qs.iter().max().unwrap());
-                        let x = origin.x + LABEL_W + c.col as f32 * CELL + CELL / 2.0;
-                        p.line_segment([pos2(x, origin.y + mn as f32 * CELL + CELL / 2.0), pos2(x, origin.y + mx as f32 * CELL + CELL / 2.0)], Stroke::new(2.0, Color32::from_rgb(0x9c, 0x8c, 0xff)));
+            egui::ScrollArea::both()
+                .auto_shrink([false, false])
+                .show_viewport(ui, |ui, viewport| {
+                    let (resp, p) = ui.allocate_painter(size, Sense::click());
+                    let origin = resp.rect.min;
+                    let r0 = ((viewport.min.y / CELL).floor().max(0.0) as usize).min(n);
+                    let r1 = (((viewport.max.y / CELL).ceil() as usize) + 1).min(n);
+                    let c0 =
+                        (((viewport.min.x - LABEL_W) / CELL).floor().max(0.0) as usize).min(cols);
+                    let c1 = ((((viewport.max.x - LABEL_W) / CELL).ceil().max(0.0) as usize) + 1)
+                        .min(cols);
+                    let wire = Color32::from_gray(95);
+                    for q in r0..r1 {
+                        let y = origin.y + q as f32 * CELL + CELL / 2.0;
+                        p.line_segment(
+                            [
+                                pos2(origin.x + viewport.min.x.max(0.0) + LABEL_W - 4.0, y),
+                                pos2(origin.x + LABEL_W + cols as f32 * CELL, y),
+                            ],
+                            Stroke::new(1.5, wire),
+                        );
                     }
-                }
-                let ptr = resp.hover_pos();
-                for q in r0..r1 {
-                    for c in c0..c1 {
-                        let center = pos2(origin.x + LABEL_W + c as f32 * CELL + CELL / 2.0, origin.y + q as f32 * CELL + CELL / 2.0);
-                        let rect = Rect::from_center_size(center, vec2(CELL - 2.0, CELL - 2.0));
-                        let pend = self.pending.as_ref().is_some_and(|(pc, qs)| *pc == c && qs.contains(&q));
-                        if pend {
-                            p.rect_filled(rect, 3.0, Color32::from_rgba_unmultiplied(255, 200, 80, 60));
-                        } else if ptr.is_some_and(|pp| rect.contains(pp)) {
-                            p.rect_filled(rect, 3.0, Color32::from_rgba_unmultiplied(120, 160, 255, 28));
+                    // conectori verticali
+                    for c in &self.doc.cells {
+                        let qs = c.qubits();
+                        if qs.len() > 1 && c.col >= c0 && c.col < c1 {
+                            let (mn, mx) = (*qs.iter().min().unwrap(), *qs.iter().max().unwrap());
+                            let x = origin.x + LABEL_W + c.col as f32 * CELL + CELL / 2.0;
+                            p.line_segment(
+                                [
+                                    pos2(x, origin.y + mn as f32 * CELL + CELL / 2.0),
+                                    pos2(x, origin.y + mx as f32 * CELL + CELL / 2.0),
+                                ],
+                                Stroke::new(2.0, Color32::from_rgb(0x9c, 0x8c, 0xff)),
+                            );
                         }
-                        if let Some(&i) = occ.get(&(q, c)) {
-                            let cell = &self.doc.cells[i];
-                            let sel = self.selected == Some(i);
-                            match &cell.item {
-                                Item::Measure(_) => {
-                                    p.rect_filled(Rect::from_center_size(center, vec2(34.0, 34.0)), 4.0, GREY);
-                                    p.text(center, Align2::CENTER_CENTER, "M", FontId::proportional(15.0), Color32::WHITE);
-                                }
-                                Item::Gate(o) => {
-                                    let pos_in = o.qubits().iter().position(|&x| x == q).unwrap_or(0);
-                                    let nc = o.controls.len();
-                                    let is_ctrl = pos_in < nc;
-                                    let base = o.label();
-                                    let col = match &o.kind {
-                                        Kind::H => RED_ORANGE,
-                                        Kind::X | Kind::Y | Kind::Sx | Kind::Rx(_) | Kind::Ry(_) => CRIMSON,
-                                        Kind::Swap => PURPLE,
-                                        _ => BLUE,
-                                    };
-                                    if is_ctrl {
-                                        p.circle_filled(center, 5.5, Color32::from_rgb(0x9c, 0x8c, 0xff));
-                                    } else if o.kind == Kind::Swap {
-                                        p.text(center, Align2::CENTER_CENTER, "×", FontId::proportional(24.0), Color32::from_rgb(0x9c, 0x8c, 0xff));
-                                    } else if o.kind == Kind::X && nc > 0 {
-                                        p.circle_filled(center, 12.0, PURPLE);
-                                        p.line_segment([center - vec2(7.0, 0.0), center + vec2(7.0, 0.0)], Stroke::new(2.0, Color32::WHITE));
-                                        p.line_segment([center - vec2(0.0, 7.0), center + vec2(0.0, 7.0)], Stroke::new(2.0, Color32::WHITE));
-                                    } else if o.kind == Kind::Z && nc > 0 {
-                                        p.circle_filled(center, 5.5, Color32::from_rgb(0x9c, 0x8c, 0xff));
-                                    } else {
-                                        let lab = if nc > 0 { base.trim_start_matches('C').to_string() } else { base.clone() };
-                                        let sub = o.kind.angle().map(fmt_angle);
-                                        draw_gate_box(&p, center, &lab, col, sub.as_deref());
+                    }
+                    let ptr = resp.hover_pos();
+                    for q in r0..r1 {
+                        for c in c0..c1 {
+                            let center = pos2(
+                                origin.x + LABEL_W + c as f32 * CELL + CELL / 2.0,
+                                origin.y + q as f32 * CELL + CELL / 2.0,
+                            );
+                            let rect = Rect::from_center_size(center, vec2(CELL - 2.0, CELL - 2.0));
+                            let pend = self
+                                .pending
+                                .as_ref()
+                                .is_some_and(|(pc, qs)| *pc == c && qs.contains(&q));
+                            if pend {
+                                p.rect_filled(
+                                    rect,
+                                    3.0,
+                                    Color32::from_rgba_unmultiplied(255, 200, 80, 60),
+                                );
+                            } else if ptr.is_some_and(|pp| rect.contains(pp)) {
+                                p.rect_filled(
+                                    rect,
+                                    3.0,
+                                    Color32::from_rgba_unmultiplied(120, 160, 255, 28),
+                                );
+                            }
+                            if let Some(&i) = occ.get(&(q, c)) {
+                                let cell = &self.doc.cells[i];
+                                let sel = self.selected == Some(i);
+                                match &cell.item {
+                                    Item::Measure(_) => {
+                                        p.rect_filled(
+                                            Rect::from_center_size(center, vec2(34.0, 34.0)),
+                                            4.0,
+                                            GREY,
+                                        );
+                                        p.text(
+                                            center,
+                                            Align2::CENTER_CENTER,
+                                            "M",
+                                            FontId::proportional(15.0),
+                                            Color32::WHITE,
+                                        );
                                     }
-                                    if sel {
-                                        p.rect_stroke(Rect::from_center_size(center, vec2(40.0, 40.0)), 4.0, Stroke::new(2.0, Color32::WHITE), StrokeKind::Outside);
-                                    }
-                                    if self.inspect && ptr.is_some_and(|pp| rect.contains(pp)) {
-                                        let m = o.kind.matrix();
-                                        let f = |z: cuantor_core::C64| format!("{:+.3}{:+.3}i", z.re, z.im);
-                                        hover_tip = Some(format!("{} sur q{:?}\n[{}  {}]\n[{}  {}]", o.label(), o.qubits(), f(m[0][0]), f(m[0][1]), f(m[1][0]), f(m[1][1])));
+                                    Item::Gate(o) => {
+                                        let pos_in =
+                                            o.qubits().iter().position(|&x| x == q).unwrap_or(0);
+                                        let nc = o.controls.len();
+                                        let is_ctrl = pos_in < nc;
+                                        let base = o.label();
+                                        let col = match &o.kind {
+                                            Kind::H => RED_ORANGE,
+                                            Kind::X
+                                            | Kind::Y
+                                            | Kind::Sx
+                                            | Kind::Rx(_)
+                                            | Kind::Ry(_) => CRIMSON,
+                                            Kind::Swap => PURPLE,
+                                            _ => BLUE,
+                                        };
+                                        if is_ctrl {
+                                            p.circle_filled(
+                                                center,
+                                                5.5,
+                                                Color32::from_rgb(0x9c, 0x8c, 0xff),
+                                            );
+                                        } else if o.kind == Kind::Swap {
+                                            p.text(
+                                                center,
+                                                Align2::CENTER_CENTER,
+                                                "×",
+                                                FontId::proportional(24.0),
+                                                Color32::from_rgb(0x9c, 0x8c, 0xff),
+                                            );
+                                        } else if o.kind == Kind::X && nc > 0 {
+                                            p.circle_filled(center, 12.0, PURPLE);
+                                            p.line_segment(
+                                                [center - vec2(7.0, 0.0), center + vec2(7.0, 0.0)],
+                                                Stroke::new(2.0, Color32::WHITE),
+                                            );
+                                            p.line_segment(
+                                                [center - vec2(0.0, 7.0), center + vec2(0.0, 7.0)],
+                                                Stroke::new(2.0, Color32::WHITE),
+                                            );
+                                        } else if o.kind == Kind::Z && nc > 0 {
+                                            p.circle_filled(
+                                                center,
+                                                5.5,
+                                                Color32::from_rgb(0x9c, 0x8c, 0xff),
+                                            );
+                                        } else {
+                                            let lab = if nc > 0 {
+                                                base.trim_start_matches('C').to_string()
+                                            } else {
+                                                base.clone()
+                                            };
+                                            let sub = o.kind.angle().map(fmt_angle);
+                                            draw_gate_box(&p, center, &lab, col, sub.as_deref());
+                                        }
+                                        if sel {
+                                            p.rect_stroke(
+                                                Rect::from_center_size(center, vec2(40.0, 40.0)),
+                                                4.0,
+                                                Stroke::new(2.0, Color32::WHITE),
+                                                StrokeKind::Outside,
+                                            );
+                                        }
+                                        if self.inspect && ptr.is_some_and(|pp| rect.contains(pp)) {
+                                            let m = o.kind.matrix();
+                                            let f = |z: cuantor_core::C64| {
+                                                format!("{:+.3}{:+.3}i", z.re, z.im)
+                                            };
+                                            hover_tip = Some(format!(
+                                                "{} sur q{:?}\n[{}  {}]\n[{}  {}]",
+                                                o.label(),
+                                                o.qubits(),
+                                                f(m[0][0]),
+                                                f(m[0][1]),
+                                                f(m[1][0]),
+                                                f(m[1][1])
+                                            ));
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                // linia pasului curent
-                if let Some(k) = self.step {
-                    let x = origin.x + LABEL_W + k as f32 * CELL;
-                    p.line_segment([pos2(x, origin.y), pos2(x, origin.y + n as f32 * CELL)], Stroke::new(1.5, Color32::from_rgb(0xff, 0xc8, 0x57)));
-                }
-                // etichete și cadrane „lipite” de marginea vizibilă
-                let lx = origin.x + viewport.min.x;
-                let rx = origin.x + viewport.max.x - DIAL_W / 2.0 - 4.0;
-                let bg = Color32::from_rgb(0x16, 0x16, 0x1d);
-                p.rect_filled(Rect::from_min_max(pos2(lx, origin.y + viewport.min.y), pos2(lx + LABEL_W - 6.0, origin.y + viewport.max.y)), 0.0, bg);
-                p.rect_filled(Rect::from_min_max(pos2(origin.x + viewport.max.x - DIAL_W, origin.y + viewport.min.y), pos2(origin.x + viewport.max.x, origin.y + viewport.max.y)), 0.0, bg);
-                for q in r0..r1 {
-                    let y = origin.y + q as f32 * CELL + CELL / 2.0;
-                    p.text(pos2(lx + 6.0, y), Align2::LEFT_CENTER, format!("q[{q}]"), FontId::monospace(12.0), Color32::from_gray(190));
-                    if let Some(a) = &self.analysis {
-                        if a.n == n {
-                            draw_dial(&p, pos2(rx, y), a.p_one.get(q).copied().unwrap_or(0.0));
-                        }
+                    // linia pasului curent
+                    if let Some(k) = self.step {
+                        let x = origin.x + LABEL_W + k as f32 * CELL;
+                        p.line_segment(
+                            [pos2(x, origin.y), pos2(x, origin.y + n as f32 * CELL)],
+                            Stroke::new(1.5, Color32::from_rgb(0xff, 0xc8, 0x57)),
+                        );
                     }
-                }
-                if resp.clicked() {
-                    if let Some(pp) = resp.interact_pointer_pos() {
-                        let rel = pp - origin;
-                        if rel.x >= LABEL_W {
-                            let c = ((rel.x - LABEL_W) / CELL) as usize;
-                            let q = (rel.y / CELL) as usize;
-                            if q < n && c < cols {
-                                clicked = Some((q, c));
+                    // etichete și cadrane „lipite” de marginea vizibilă
+                    let lx = origin.x + viewport.min.x;
+                    let rx = origin.x + viewport.max.x - DIAL_W / 2.0 - 4.0;
+                    let bg = Color32::from_rgb(0x16, 0x16, 0x1d);
+                    p.rect_filled(
+                        Rect::from_min_max(
+                            pos2(lx, origin.y + viewport.min.y),
+                            pos2(lx + LABEL_W - 6.0, origin.y + viewport.max.y),
+                        ),
+                        0.0,
+                        bg,
+                    );
+                    p.rect_filled(
+                        Rect::from_min_max(
+                            pos2(
+                                origin.x + viewport.max.x - DIAL_W,
+                                origin.y + viewport.min.y,
+                            ),
+                            pos2(origin.x + viewport.max.x, origin.y + viewport.max.y),
+                        ),
+                        0.0,
+                        bg,
+                    );
+                    for q in r0..r1 {
+                        let y = origin.y + q as f32 * CELL + CELL / 2.0;
+                        p.text(
+                            pos2(lx + 6.0, y),
+                            Align2::LEFT_CENTER,
+                            format!("q[{q}]"),
+                            FontId::monospace(12.0),
+                            Color32::from_gray(190),
+                        );
+                        if let Some(a) = &self.analysis {
+                            if a.n == n {
+                                draw_dial(&p, pos2(rx, y), a.p_one.get(q).copied().unwrap_or(0.0));
                             }
                         }
                     }
-                }
-            });
+                    if resp.clicked() {
+                        if let Some(pp) = resp.interact_pointer_pos() {
+                            let rel = pp - origin;
+                            if rel.x >= LABEL_W {
+                                let c = ((rel.x - LABEL_W) / CELL) as usize;
+                                let q = (rel.y / CELL) as usize;
+                                if q < n && c < cols {
+                                    clicked = Some((q, c));
+                                }
+                            }
+                        }
+                    }
+                });
             if let Some(t) = hover_tip {
-                egui::Tooltip::always_open(ctx.clone(), ui.layer_id(), egui::Id::new("insp"), egui::PopupAnchor::Pointer).show(|ui| {
+                egui::Tooltip::always_open(
+                    ctx.clone(),
+                    ui.layer_id(),
+                    egui::Id::new("insp"),
+                    egui::PopupAnchor::Pointer,
+                )
+                .show(|ui| {
                     ui.monospace(t);
                 });
             }
@@ -1289,7 +1786,9 @@ fn human_bytes(b: u128) -> String {
 
 fn open_url(url: &str) {
     #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    let _ = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn();
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg(url).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
@@ -1298,10 +1797,16 @@ fn open_url(url: &str) {
 
 fn main() -> eframe::Result<()> {
     let opts = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([1360.0, 860.0]).with_title("CUANTOR Composer"),
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([1360.0, 860.0])
+            .with_title("CUANTOR Composer"),
         ..Default::default()
     };
-    eframe::run_native("CUANTOR Composer", opts, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+    eframe::run_native(
+        "CUANTOR Composer",
+        opts,
+        Box::new(|cc| Ok(Box::new(App::new(cc)))),
+    )
 }
 
 #[cfg(test)]
@@ -1312,8 +1817,18 @@ mod tests {
         let mut events = vec![];
         for p in clicks {
             events.push(egui::Event::PointerMoved(p));
-            events.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
-            events.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
+            events.push(egui::Event::PointerButton {
+                pos: p,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: Default::default(),
+            });
+            events.push(egui::Event::PointerButton {
+                pos: p,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: Default::default(),
+            });
         }
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1360.0, 860.0))),
@@ -1333,7 +1848,14 @@ mod tests {
         }
         assert!(app.analysis.is_some());
         // Bell
-        app.load_qasm(&ctx, EXAMPLES.iter().find(|e| e.title.contains("Bell")).unwrap().qasm);
+        app.load_qasm(
+            &ctx,
+            EXAMPLES
+                .iter()
+                .find(|e| e.title.contains("Bell"))
+                .unwrap()
+                .qasm,
+        );
         assert_eq!(app.doc.n, 2);
         // 1000 de qubiți
         app.mutate(&ctx, |d| d.n = 1000);
@@ -1356,7 +1878,11 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(25));
         }
         let a = app.analysis.as_ref().unwrap();
-        assert!(a.top.iter().all(|t| t.bits.chars().all(|c| c == '0') || t.bits.chars().all(|c| c == '1')));
+        assert!(
+            a.top
+                .iter()
+                .all(|t| t.bits.chars().all(|c| c == '0') || t.bits.chars().all(|c| c == '1'))
+        );
         assert!((a.p_one[500] - 0.5).abs() < 1e-9);
         assert!(app.code.contains("qubit[1000] q;"));
         // randare cu Q-sferă / vector de stare
@@ -1403,7 +1929,10 @@ mod tests {
         let ctx = egui::Context::default();
         let mut app = App::with_ctx(&ctx);
         // circuite dinamice nu pot fi desenate: eroare, nu panică
-        app.load_qasm(&ctx, "OPENQASM 2.0;\nqreg q[2];\ncreg c[2];\nmeasure q[0] -> c[0];\nif(c==1) x q[1];\n");
+        app.load_qasm(
+            &ctx,
+            "OPENQASM 2.0;\nqreg q[2];\ncreg c[2];\nmeasure q[0] -> c[0];\nif(c==1) x q[1];\n",
+        );
         assert!(!app.code_err.is_empty());
         app.load_qasm(&ctx, "gunoi ))) ;;; qreg");
         assert!(!app.code_err.is_empty());
@@ -1418,7 +1947,12 @@ mod tests {
         app.click_cell(&ctx, 0, 40);
         app.click_cell(&ctx, 3, 40);
         app.mutate(&ctx, |d| d.n = 1);
-        assert!(app.doc.cells.iter().all(|c| c.qubits().iter().all(|&q| q < 1)));
+        assert!(
+            app.doc
+                .cells
+                .iter()
+                .all(|c| c.qubits().iter().all(|&q| q < 1))
+        );
         // 4096 qubiți + poartă lată
         app.mutate(&ctx, |d| d.n = 4096);
         app.tool = Tool::H;
@@ -1451,8 +1985,17 @@ mod tests {
             i18n::set(lang);
             for t in PALETTE {
                 let lab = t.label_ro();
-                for key in [Some(t.tip_ro()), (lab == "Șt" || lab == "Sel").then_some(lab)].into_iter().flatten() {
-                    assert!(i18n::TABLE.iter().any(|r| r.0 == key), "neprevăzut în tabel: «{key}»");
+                for key in [
+                    Some(t.tip_ro()),
+                    (lab == "Șt" || lab == "Sel").then_some(lab),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    assert!(
+                        i18n::TABLE.iter().any(|r| r.0 == key),
+                        "neprevăzut în tabel: «{key}»"
+                    );
                 }
             }
         }

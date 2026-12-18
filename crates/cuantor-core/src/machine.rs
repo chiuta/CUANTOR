@@ -54,7 +54,12 @@ impl Backend {
             Backend::Sparse => "Sparse (puține ramuri)",
         }
     }
-    pub const ALL: [Backend; 4] = [Backend::Auto, Backend::StateVector, Backend::Stabilizer, Backend::Sparse];
+    pub const ALL: [Backend; 4] = [
+        Backend::Auto,
+        Backend::StateVector,
+        Backend::Stabilizer,
+        Backend::Sparse,
+    ];
 }
 
 /// Limita până la care `Auto` alege vectorul de stare (256 MiB).
@@ -72,7 +77,10 @@ pub fn choose_backend(prog: &Program, req: Backend) -> Result<Backend> {
         }),
         Backend::StateVector => {
             if n > crate::MAX_QUBITS {
-                Err(err!("vectorul de stare suportă cel mult {} qubiți (cerut: {n}); folosește Stabilizator sau Sparse", crate::MAX_QUBITS))
+                Err(err!(
+                    "vectorul de stare suportă cel mult {} qubiți (cerut: {n}); folosește Stabilizator sau Sparse",
+                    crate::MAX_QUBITS
+                ))
             } else {
                 Ok(req)
             }
@@ -81,7 +89,9 @@ pub fn choose_backend(prog: &Program, req: Backend) -> Result<Backend> {
             if prog.is_clifford() {
                 Ok(req)
             } else {
-                Err(err!("circuitul conține porți non-Clifford (T, rotații generale, Toffoli…): stabilizatorul nu le poate simula"))
+                Err(err!(
+                    "circuitul conține porți non-Clifford (T, rotații generale, Toffoli…): stabilizatorul nu le poate simula"
+                ))
             }
         }
         Backend::Sparse => Ok(req),

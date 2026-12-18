@@ -18,7 +18,10 @@ pub fn threads() -> usize {
     if t > 0 {
         return t;
     }
-    std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(32)
+    std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1)
+        .min(32)
 }
 
 #[derive(Clone, Copy)]
@@ -65,7 +68,12 @@ impl State {
         }
         let len = 1usize << n;
         let mut amp: Vec<C64> = Vec::new();
-        amp.try_reserve_exact(len).map_err(|_| err!("memorie insuficientă pentru {n} qubiți ({} MiB)", len * 16 >> 20))?;
+        amp.try_reserve_exact(len).map_err(|_| {
+            err!(
+                "memorie insuficientă pentru {n} qubiți ({} MiB)",
+                len * 16 >> 20
+            )
+        })?;
         amp.resize(len, C64::ZERO);
         amp[0] = C64::ONE;
         Ok(State { n, amp })
@@ -145,7 +153,12 @@ impl State {
     /// Probabilitatea ca qubitul `q` să fie măsurat 1.
     pub fn prob_one(&self, q: usize) -> f64 {
         let b = 1usize << q;
-        self.amp.iter().enumerate().filter(|(i, _)| i & b != 0).map(|(_, a)| a.norm_sqr()).sum()
+        self.amp
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| i & b != 0)
+            .map(|(_, a)| a.norm_sqr())
+            .sum()
     }
     /// Probabilități marginale pentru un subset de qubiți (qubits[0] = bitul 0 al indexului).
     pub fn marginal(&self, qubits: &[usize]) -> Vec<f64> {

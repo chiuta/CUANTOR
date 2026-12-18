@@ -46,7 +46,10 @@ fn lesson_exercises() {
 fn algorithms() {
     let p = probs(&(h(3) + "h q[0]; cx q[0],q[1]; cx q[1],q[2];"));
     assert!(near(p[0], 0.5) && near(p[7], 0.5));
-    let p = probs(&(h(2) + "h q[0];h q[1];cz q[0],q[1];h q[0];h q[1];x q[0];x q[1];cz q[0],q[1];x q[0];x q[1];h q[0];h q[1];"));
+    let p = probs(
+        &(h(2)
+            + "h q[0];h q[1];cz q[0],q[1];h q[0];h q[1];x q[0];x q[1];cz q[0],q[1];x q[0];x q[1];h q[0];h q[1];"),
+    );
     assert!(near(p[3], 1.0));
     let ex = &examples::EXAMPLES;
     // toate exemplele statice se parsează
@@ -91,7 +94,8 @@ fn u3_and_controlled_phase_exact() {
 
 #[test]
 fn qasm_roundtrip_and_errors() {
-    let src = h(3) + "h q[0];cu1(pi/3) q[0],q[2];ry(1.234567) q[1];ccx q[0],q[1],q[2];swap q[0],q[1];cswap q[0],q[1],q[2];measure q[0] -> c[0];";
+    let src = h(3)
+        + "h q[0];cu1(pi/3) q[0],q[2];ry(1.234567) q[1];ccx q[0],q[1],q[2];swap q[0],q[1];cswap q[0],q[1],q[2];measure q[0] -> c[0];";
     let a = qasm::parse(&src).unwrap();
     let b = qasm::parse(&a.to_qasm()).unwrap();
     assert_eq!(a.instrs.len(), b.instrs.len());
@@ -105,7 +109,10 @@ fn qasm_roundtrip_and_errors() {
     assert!(qasm::parse(&(h(2) + "h q[5];")).is_err());
     assert!(qasm::parse("OPENQASM 2.0; h q[0];").is_err());
     // definiție de poartă cu parametri
-    let p = qasm::parse("OPENQASM 2.0;\nqreg q[1];\ngate tw(a,b) x { rz(a+b) x; rx(a*2) x; }\ntw(pi/4,pi/4) q[0];").unwrap();
+    let p = qasm::parse(
+        "OPENQASM 2.0;\nqreg q[1];\ngate tw(a,b) x { rz(a+b) x; rx(a*2) x; }\ntw(pi/4,pi/4) q[0];",
+    )
+    .unwrap();
     assert_eq!(p.gates().count(), 2);
     // comentarii și broadcast
     let p = qasm::parse("OPENQASM 2.0; /* c */ qreg q[3]; // x\nh q;").unwrap();
@@ -127,37 +134,60 @@ fn ideal_sampling_statistics() {
 #[test]
 fn noise_depolarizing_rate() {
     let p = qasm::parse(&(h(1) + "x q[0];")).unwrap();
-    let nm = NoiseModel { depol1: 0.15, depol2: 0.0, readout: 0.0 };
+    let nm = NoiseModel {
+        depol1: 0.15,
+        depol2: 0.0,
+        readout: 0.0,
+    };
     let c = sample(&p, 40000, &nm, Some(3)).unwrap();
     assert!(c.trajectories);
     let p1 = c.freq(1);
     assert!((p1 - (1.0 - 2.0 * 0.15 / 3.0)).abs() < 0.01, "p1={p1}");
     // eroare de citire pură
-    let nm = NoiseModel { readout: 0.1, ..Default::default() };
+    let nm = NoiseModel {
+        readout: 0.1,
+        ..Default::default()
+    };
     let c = sample(&p, 40000, &nm, Some(4)).unwrap();
     assert!(!c.trajectories && (c.freq(1) - 0.9).abs() < 0.01);
 }
 
 #[test]
 fn real_teleportation_with_midcircuit_measurement() {
-    let ex = examples::EXAMPLES.iter().find(|e| e.title.starts_with("Teleportare")).unwrap();
+    let ex = examples::EXAMPLES
+        .iter()
+        .find(|e| e.title.starts_with("Teleportare"))
+        .unwrap();
     let p = qasm::parse(ex.qasm).unwrap();
     assert!(p.instrs.iter().any(|i| matches!(i, Instr::If { .. })));
     let mut vm = Vm::new(3, Rng::from_seed(11), NoiseModel::default()).unwrap();
-    let (sx, sy, sz) = (1f64.sin() * 0.7f64.cos(), 1f64.sin() * 0.7f64.sin(), 1f64.cos());
+    let (sx, sy, sz) = (
+        1f64.sin() * 0.7f64.cos(),
+        1f64.sin() * 0.7f64.sin(),
+        1f64.cos(),
+    );
     let mut seen = std::collections::HashSet::new();
     for _ in 0..200 {
         vm.run(&p).unwrap();
         seen.insert(vm.clbits.clone());
         let b = vm.state.bloch(2);
-        assert!(near(b[0], sx) && near(b[1], sy) && near(b[2], sz), "bloch {b:?}");
+        assert!(
+            near(b[0], sx) && near(b[1], sy) && near(b[2], sz),
+            "bloch {b:?}"
+        );
     }
-    assert!(seen.len() >= 3, "toate cele 4 rezultate clasice ar trebui să apară");
+    assert!(
+        seen.len() >= 3,
+        "toate cele 4 rezultate clasice ar trebui să apară"
+    );
 }
 
 #[test]
 fn reset_and_dynamic_counts() {
-    let ex = examples::EXAMPLES.iter().find(|e| e.title.starts_with("Reset")).unwrap();
+    let ex = examples::EXAMPLES
+        .iter()
+        .find(|e| e.title.starts_with("Reset"))
+        .unwrap();
     let p = qasm::parse(ex.qasm).unwrap();
     let c = sample(&p, 4000, &NoiseModel::default(), Some(5)).unwrap();
     assert!(c.trajectories);
@@ -221,11 +251,22 @@ fn big_ghz(n: usize) -> Program {
 fn stabilizer_ghz_1000_qubits() {
     let p = big_ghz(1000);
     assert!(p.is_clifford());
-    assert_eq!(choose_backend(&p, Backend::Auto).unwrap(), Backend::Stabilizer);
+    assert_eq!(
+        choose_backend(&p, Backend::Auto).unwrap(),
+        Backend::Stabilizer
+    );
     let c = sample_with(&p, 40, &NoiseModel::default(), Some(1), Backend::Auto).unwrap();
     assert_eq!(c.backend, Backend::Stabilizer);
     // doar tot-0 sau tot-1
-    assert_eq!(c.map.len(), 2, "{:?}", c.map.keys().map(|k| k.to_string_msb(1000).matches('1').count()).collect::<Vec<_>>());
+    assert_eq!(
+        c.map.len(),
+        2,
+        "{:?}",
+        c.map
+            .keys()
+            .map(|k| k.to_string_msb(1000).matches('1').count())
+            .collect::<Vec<_>>()
+    );
     for k in c.map.keys() {
         let ones = (0..1000).filter(|&i| k.get(i)).count();
         assert!(ones == 0 || ones == 1000);
@@ -293,10 +334,22 @@ fn stabilizer_matches_statevector_on_random_clifford_circuits() {
         let sv = analyze(&p, Backend::StateVector, 1 << n, 0, Some(1)).unwrap();
         let st = analyze(&p, Backend::Stabilizer, 1, 0, Some(1)).unwrap();
         for q in 0..n {
-            assert!(near(sv.p_one[q], st.p_one[q]), "trial {trial} q{q}: sv={} stab={}", sv.p_one[q], st.p_one[q]);
+            assert!(
+                near(sv.p_one[q], st.p_one[q]),
+                "trial {trial} q{q}: sv={} stab={}",
+                sv.p_one[q],
+                st.p_one[q]
+            );
         }
         // distribuțiile complete coincid statistic
-        let cs = sample_with(&p, 6000, &NoiseModel::default(), Some(9), Backend::Stabilizer).unwrap();
+        let cs = sample_with(
+            &p,
+            6000,
+            &NoiseModel::default(),
+            Some(9),
+            Backend::Stabilizer,
+        )
+        .unwrap();
         let mut support: Vec<usize> = vec![];
         for t in &sv.top {
             if t.prob > 1e-9 {
@@ -305,9 +358,21 @@ fn stabilizer_matches_statevector_on_random_clifford_circuits() {
         }
         for (k, c) in cs.map.iter() {
             let idx = (0..n).fold(0usize, |a, b| a | ((k.get(b) as usize) << b));
-            assert!(support.contains(&idx), "trial {trial}: rezultat imposibil {idx}");
-            let want = sv.top.iter().find(|t| usize::from_str_radix(&t.bits, 2).unwrap() == idx).unwrap().prob;
-            assert!((*c as f64 / 6000.0 - want).abs() < 0.035, "trial {trial}: {idx} {} vs {want}", *c as f64 / 6000.0);
+            assert!(
+                support.contains(&idx),
+                "trial {trial}: rezultat imposibil {idx}"
+            );
+            let want = sv
+                .top
+                .iter()
+                .find(|t| usize::from_str_radix(&t.bits, 2).unwrap() == idx)
+                .unwrap()
+                .prob;
+            assert!(
+                (*c as f64 / 6000.0 - want).abs() < 0.035,
+                "trial {trial}: {idx} {} vs {want}",
+                *c as f64 / 6000.0
+            );
         }
     }
 }
@@ -325,8 +390,16 @@ fn stabilizer_teleportation_dynamic() {
     p.h(0);
     p.measure(0, 0);
     p.measure(1, 1);
-    p.instrs.push(Instr::If { creg: 1, value: 1, op: Op::single(Kind::X, 2) });
-    p.instrs.push(Instr::If { creg: 0, value: 1, op: Op::single(Kind::Z, 2) });
+    p.instrs.push(Instr::If {
+        creg: 1,
+        value: 1,
+        op: Op::single(Kind::X, 2),
+    });
+    p.instrs.push(Instr::If {
+        creg: 0,
+        value: 1,
+        op: Op::single(Kind::Z, 2),
+    });
     p.measure(2, 0); // rescrie c0, citește q2
     // q2 trebuie să fie mereu |1⟩
     let mut m = Stabilizer::new(3).unwrap();
@@ -343,7 +416,11 @@ fn stabilizer_rejects_non_clifford_and_strings() {
     p.h(0).cx(0, 1);
     let a = analyze(&p, Backend::Stabilizer, 4, 64, Some(3)).unwrap();
     assert_eq!(a.stabilizers.len(), 2);
-    assert!(a.stabilizers.contains(&"+XX".to_string()) && a.stabilizers.contains(&"+ZZ".to_string()), "{:?}", a.stabilizers);
+    assert!(
+        a.stabilizers.contains(&"+XX".to_string()) && a.stabilizers.contains(&"+ZZ".to_string()),
+        "{:?}",
+        a.stabilizers
+    );
     p.gate(Kind::T, 0);
     assert!(choose_backend(&p, Backend::Stabilizer).is_err());
 }
@@ -356,7 +433,11 @@ fn qasm3_import_export() {
     assert_eq!(p.gates().count(), 2);
     assert!(p.has_measure());
     let out = p.to_qasm3();
-    assert!(out.contains("qubit[4] q;") && out.contains("c[0] = measure q[0];") && out.contains("cx q[0], q[1];"));
+    assert!(
+        out.contains("qubit[4] q;")
+            && out.contains("c[0] = measure q[0];")
+            && out.contains("cx q[0], q[1];")
+    );
     let p2 = qasm::parse(&out).unwrap();
     assert_eq!(p.instrs.len(), p2.instrs.len());
     let qk = p.to_qiskit();
@@ -365,7 +446,8 @@ fn qasm3_import_export() {
 
 #[test]
 fn thousand_qubit_register_parses_and_measures() {
-    let src = "OPENQASM 2.0;\nqreg q[1000];\ncreg c[1000];\nh q[0];\ncx q[0],q[1];\nmeasure q -> c;\n";
+    let src =
+        "OPENQASM 2.0;\nqreg q[1000];\ncreg c[1000];\nh q[0];\ncx q[0],q[1];\nmeasure q -> c;\n";
     let p = qasm::parse(src).unwrap();
     assert_eq!(p.n_qubits, 1000);
     let c = sample(&p, 30, &NoiseModel::default(), Some(1)).unwrap();

@@ -12,7 +12,15 @@ fn line(n: usize) -> Vec<(usize, usize)> {
 /// Probabilități logice din circuitul original vs. cel transpilat (după permutarea finală).
 fn check(src: &str, basis: Basis, n_phys: usize, coupling: &[(usize, usize)]) {
     let p = qasm::parse(src).unwrap();
-    let t = transpile(&p, &Target { n_qubits: n_phys, coupling, basis }).unwrap();
+    let t = transpile(
+        &p,
+        &Target {
+            n_qubits: n_phys,
+            coupling,
+            basis,
+        },
+    )
+    .unwrap();
     let mut a = State::new(p.n_qubits).unwrap();
     for g in p.gates() {
         a.apply(g).unwrap();
@@ -32,7 +40,12 @@ fn check(src: &str, basis: Basis, n_phys: usize, coupling: &[(usize, usize)]) {
                 j |= 1 << t.final_map[l];
             }
         }
-        assert!((pb[j] - want).abs() < 1e-9, "stare {i:b}: {} vs {} ({src})", pb[j], want);
+        assert!(
+            (pb[j] - want).abs() < 1e-9,
+            "stare {i:b}: {} vs {} ({src})",
+            pb[j],
+            want
+        );
     }
 }
 
@@ -83,7 +96,12 @@ fn transpile_random_circuits_on_a_line() {
             }
         }
         let src = p.to_qasm();
-        check(&src, if round % 2 == 0 { Basis::Cx } else { Basis::Cz }, 5, &line(5));
+        check(
+            &src,
+            if round % 2 == 0 { Basis::Cx } else { Basis::Cz },
+            5,
+            &line(5),
+        );
     }
 }
 
@@ -91,7 +109,15 @@ fn transpile_random_circuits_on_a_line() {
 fn ecr_identity_exists_and_output_is_native() {
     assert!(ecr_cx_identity().is_some());
     let p = qasm::parse(&format!("{HDR}h q[0];\ncx q[0],q[3];\n")).unwrap();
-    let t = transpile(&p, &Target { n_qubits: 4, coupling: &line(4), basis: Basis::Ecr }).unwrap();
+    let t = transpile(
+        &p,
+        &Target {
+            n_qubits: 4,
+            coupling: &line(4),
+            basis: Basis::Ecr,
+        },
+    )
+    .unwrap();
     let q = t.to_qasm3();
     assert!(q.contains("ecr $") && !q.contains("cx $") && !q.contains("\nh "));
     assert!(t.swaps >= 1);
@@ -99,12 +125,34 @@ fn ecr_identity_exists_and_output_is_native() {
 
 #[test]
 fn rejects_dynamic_and_oversized() {
-    let p = qasm::parse("OPENQASM 2.0;\nqreg q[2];\ncreg c[2];\nmeasure q[0] -> c[0];\nif(c==1) x q[1];\n").unwrap();
-    assert!(transpile(&p, &Target { n_qubits: 2, coupling: &line(2), basis: Basis::Cx }).is_err());
+    let p = qasm::parse(
+        "OPENQASM 2.0;\nqreg q[2];\ncreg c[2];\nmeasure q[0] -> c[0];\nif(c==1) x q[1];\n",
+    )
+    .unwrap();
+    assert!(
+        transpile(
+            &p,
+            &Target {
+                n_qubits: 2,
+                coupling: &line(2),
+                basis: Basis::Cx
+            }
+        )
+        .is_err()
+    );
     let big = Program::new(10);
-    assert!(transpile(&big, &Target { n_qubits: 5, coupling: &line(5), basis: Basis::Cx }).is_err());
+    assert!(
+        transpile(
+            &big,
+            &Target {
+                n_qubits: 5,
+                coupling: &line(5),
+                basis: Basis::Cx
+            }
+        )
+        .is_err()
+    );
 }
-
 
 /// Citește o cerere HTTP completă (antete + corp după Content-Length).
 fn read_request(s: &mut std::net::TcpStream) -> String {
@@ -118,7 +166,17 @@ fn read_request(s: &mut std::net::TcpStream) -> String {
         n += k;
         let txt = String::from_utf8_lossy(&buf[..n]).to_string();
         if let Some(i) = txt.find("\r\n\r\n") {
-            let cl = txt.to_lowercase().split("content-length:").nth(1).and_then(|r| r.trim_start().split("\r\n").next().and_then(|v| v.trim().parse::<usize>().ok())).unwrap_or(0);
+            let cl = txt
+                .to_lowercase()
+                .split("content-length:")
+                .nth(1)
+                .and_then(|r| {
+                    r.trim_start()
+                        .split("\r\n")
+                        .next()
+                        .and_then(|v| v.trim().parse::<usize>().ok())
+                })
+                .unwrap_or(0);
             if n >= i + 4 + cl {
                 break;
             }
@@ -141,7 +199,17 @@ fn mock() -> (String, std::thread::JoinHandle<Vec<String>>) {
                 n += s.read(&mut buf[n..]).unwrap();
                 let txt = String::from_utf8_lossy(&buf[..n]).to_string();
                 if let Some(i) = txt.find("\r\n\r\n") {
-                    let cl = txt.to_lowercase().split("content-length:").nth(1).and_then(|r| r.trim_start().split("\r\n").next().and_then(|v| v.trim().parse::<usize>().ok())).unwrap_or(0);
+                    let cl = txt
+                        .to_lowercase()
+                        .split("content-length:")
+                        .nth(1)
+                        .and_then(|r| {
+                            r.trim_start()
+                                .split("\r\n")
+                                .next()
+                                .and_then(|v| v.trim().parse::<usize>().ok())
+                        })
+                        .unwrap_or(0);
                     if n >= i + 4 + cl {
                         break;
                     }
@@ -154,8 +222,14 @@ fn mock() -> (String, std::thread::JoinHandle<Vec<String>>) {
                 assert!(req.contains("grant_type=urn"));
                 json!({"access_token":"T0K","expires_in":3600})
             } else {
-                assert!(hdrs.contains("authorization: bearer t0k"), "lipsește Bearer: {first}");
-                assert!(hdrs.contains("service-crn: crn:v1:test"), "lipsește Service-CRN");
+                assert!(
+                    hdrs.contains("authorization: bearer t0k"),
+                    "lipsește Bearer: {first}"
+                );
+                assert!(
+                    hdrs.contains("service-crn: crn:v1:test"),
+                    "lipsește Service-CRN"
+                );
                 if first.contains("/configuration") {
                     json!({"n_qubits":5,"basis_gates":["ecr","rz","sx","x"],"coupling_map":[[0,1],[1,2],[2,3],[3,4]]})
                 } else if first.starts_with("POST /api/v1/jobs") {
@@ -181,7 +255,14 @@ fn mock() -> (String, std::thread::JoinHandle<Vec<String>>) {
 #[test]
 fn rest_flow_against_mock_server() {
     let (url, h) = mock();
-    let cfg = Config { api_key: "SECRET".into(), crn: "crn:v1:test".into(), backend: "ibm_fake".into(), iam_url: url.clone(), base_url: format!("{url}/api/v1"), api_version: String::new() };
+    let cfg = Config {
+        api_key: "SECRET".into(),
+        crn: "crn:v1:test".into(),
+        backend: "ibm_fake".into(),
+        iam_url: url.clone(),
+        base_url: format!("{url}/api/v1"),
+        api_version: String::new(),
+    };
     assert!(!format!("{cfg:?}").contains("SECRET"));
     let mut c = Client::new(cfg);
     assert_eq!(c.list_backends().unwrap(), vec!["ibm_fake"]);
@@ -191,26 +272,44 @@ fn rest_flow_against_mock_server() {
     let (id, t) = c.submit(&p, 100, &bc).unwrap();
     assert_eq!(id, "job-1");
     assert_eq!(t.n_clbits, 2);
-    c.wait(&id, std::time::Duration::from_secs(10), |_| {}).unwrap();
+    c.wait(&id, std::time::Duration::from_secs(10), |_| {})
+        .unwrap();
     let r = c.results(&id).unwrap();
     assert_eq!(r[0], ("11".to_string(), 3));
     assert_eq!(r[1], ("00".to_string(), 2));
     let log = h.join().unwrap();
-    assert_eq!(log.iter().filter(|l| l.contains("identity/token")).count(), 1, "tokenul trebuie reutilizat");
+    assert_eq!(
+        log.iter().filter(|l| l.contains("identity/token")).count(),
+        1,
+        "tokenul trebuie reutilizat"
+    );
 }
 
 // ---------------------------------------------------------------- audit adversarial
 #[test]
 fn reversed_only_coupling_edges_still_correct() {
     let rev: Vec<(usize, usize)> = (0..3).map(|i| (i + 1, i)).collect();
-    let src = format!("{HDR}h q[0];\ncx q[0],q[1];\ncx q[1],q[2];\ncx q[2],q[3];\nry(0.6) q[3];\ncx q[3],q[0];\n");
+    let src = format!(
+        "{HDR}h q[0];\ncx q[0],q[1];\ncx q[1],q[2];\ncx q[2],q[3];\nry(0.6) q[3];\ncx q[3],q[0];\n"
+    );
     check(&src, Basis::Cx, 4, &rev);
     // în ieșire, fiecare cx trebuie să respecte direcția permisă
     let p = qasm::parse(&src).unwrap();
-    let t = transpile(&p, &Target { n_qubits: 4, coupling: &rev, basis: Basis::Cx }).unwrap();
+    let t = transpile(
+        &p,
+        &Target {
+            n_qubits: 4,
+            coupling: &rev,
+            basis: Basis::Cx,
+        },
+    )
+    .unwrap();
     for g in &t.gates {
         if let cuantor_ibm::Native::Cx(a, b) = g {
-            assert!(rev.contains(&(*a, *b)), "cx {a}->{b} împotriva direcției hărții");
+            assert!(
+                rev.contains(&(*a, *b)),
+                "cx {a}->{b} împotriva direcției hărții"
+            );
         }
     }
 }
@@ -219,9 +318,29 @@ fn reversed_only_coupling_edges_still_correct() {
 fn disconnected_coupling_is_an_error_not_a_panic() {
     let cm = vec![(0, 1), (2, 3)];
     let p = qasm::parse(&format!("{HDR}cx q[0],q[3];\n")).unwrap();
-    assert!(transpile(&p, &Target { n_qubits: 4, coupling: &cm, basis: Basis::Cx }).is_err());
+    assert!(
+        transpile(
+            &p,
+            &Target {
+                n_qubits: 4,
+                coupling: &cm,
+                basis: Basis::Cx
+            }
+        )
+        .is_err()
+    );
     let p = qasm::parse(&format!("{HDR}cx q[0],q[3];\n")).unwrap();
-    assert!(transpile(&p, &Target { n_qubits: 4, coupling: &[], basis: Basis::Cx }).is_err());
+    assert!(
+        transpile(
+            &p,
+            &Target {
+                n_qubits: 4,
+                coupling: &[],
+                basis: Basis::Cx
+            }
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -229,14 +348,25 @@ fn measurements_follow_swapped_qubits() {
     // X pe q0, apoi CX între q0 și q3 (rutat): măsurătorile trebuie mapate pe pozițiile finale
     let src = "OPENQASM 2.0;\nqreg q[4];\ncreg c[4];\nx q[0];\ncx q[0],q[3];\nmeasure q[0] -> c[0];\nmeasure q[3] -> c[3];\n";
     let p = qasm::parse(src).unwrap();
-    let t = transpile(&p, &Target { n_qubits: 4, coupling: &line(4), basis: Basis::Cx }).unwrap();
+    let t = transpile(
+        &p,
+        &Target {
+            n_qubits: 4,
+            coupling: &line(4),
+            basis: Basis::Cx,
+        },
+    )
+    .unwrap();
     let np = native_to_program(&t, 4).unwrap();
     let mut st = State::new(4).unwrap();
     for g in np.gates() {
         st.apply(g).unwrap();
     }
     for (phys, clbit) in &t.measures {
-        assert!(st.prob_one(*phys) > 0.999, "bit clasic {clbit} (fizic {phys}) ar trebui să fie 1");
+        assert!(
+            st.prob_one(*phys) > 0.999,
+            "bit clasic {clbit} (fizic {phys}) ar trebui să fie 1"
+        );
     }
     assert_eq!(t.measures.len(), 2);
 }
@@ -257,10 +387,17 @@ fn hostile_rest_responses_do_not_panic() {
         let _ = std::panic::catch_unwind(|| decode_results(&v)).expect("panic la răspuns ostil");
     }
     // eșantion gol → zero rânduri, nu eroare/panic
-    let ok = decode_results(&json!({"results":[{"data":{"c":{"samples":["0x1"],"num_bits":70}}}]})).unwrap();
+    let ok = decode_results(&json!({"results":[{"data":{"c":{"samples":["0x1"],"num_bits":70}}}]}))
+        .unwrap();
     assert_eq!(ok[0].0.len(), 70, "padding la num_bits");
     assert!(BackendConfig::from_json("x", &json!({"n_qubits": "5"})).is_err());
-    assert!(BackendConfig::from_json("x", &json!({"n_qubits": 5, "coupling_map": [[0], "a", [1,2]]})).is_ok());
+    assert!(
+        BackendConfig::from_json(
+            "x",
+            &json!({"n_qubits": 5, "coupling_map": [[0], "a", [1,2]]})
+        )
+        .is_ok()
+    );
 }
 
 #[test]
@@ -272,14 +409,29 @@ fn api_key_never_appears_in_errors() {
         if let Ok((mut s, _)) = l.accept() {
             let _ = read_request(&mut s);
             let body = "{\"error\":\"bad key\"}";
-            let _ = write!(s, "HTTP/1.1 401 Unauthorized\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
+            let _ = write!(
+                s,
+                "HTTP/1.1 401 Unauthorized\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            );
         }
     });
     let url = format!("http://127.0.0.1:{port}");
-    let cfg = Config { api_key: "SUPERSECRETKEY123".into(), crn: "crn:x".into(), backend: "b".into(), iam_url: url.clone(), base_url: url, api_version: String::new() };
+    let cfg = Config {
+        api_key: "SUPERSECRETKEY123".into(),
+        crn: "crn:x".into(),
+        backend: "b".into(),
+        iam_url: url.clone(),
+        base_url: url,
+        api_version: String::new(),
+    };
     let mut c = Client::new(cfg);
     let e = c.list_backends().unwrap_err();
-    assert!(!e.contains("SUPERSECRETKEY123"), "cheia apare în mesajul de eroare: {e}");
+    assert!(
+        !e.contains("SUPERSECRETKEY123"),
+        "cheia apare în mesajul de eroare: {e}"
+    );
     assert!(e.contains("401"));
 }
 
@@ -292,7 +444,19 @@ fn large_circuits_transpile_in_reasonable_time() {
     s.push_str("cx q[0],q[59];\ncx q[10],q[50];\n");
     let p = qasm::parse(&s).unwrap();
     let t0 = std::time::Instant::now();
-    let t = transpile(&p, &Target { n_qubits: 127, coupling: &line(127), basis: Basis::Ecr }).unwrap();
-    assert!(t0.elapsed().as_secs() < 10, "transpilare lentă: {:?}", t0.elapsed());
+    let t = transpile(
+        &p,
+        &Target {
+            n_qubits: 127,
+            coupling: &line(127),
+            basis: Basis::Ecr,
+        },
+    )
+    .unwrap();
+    assert!(
+        t0.elapsed().as_secs() < 10,
+        "transpilare lentă: {:?}",
+        t0.elapsed()
+    );
     assert!(t.swaps > 50);
 }

@@ -9,7 +9,11 @@ fn hdr(n: usize) -> String {
 fn within<T>(secs: u64, f: impl FnOnce() -> T) -> T {
     let t0 = Instant::now();
     let r = f();
-    assert!(t0.elapsed() < Duration::from_secs(secs), "prea lent: {:?}", t0.elapsed());
+    assert!(
+        t0.elapsed() < Duration::from_secs(secs),
+        "prea lent: {:?}",
+        t0.elapsed()
+    );
     r
 }
 
@@ -17,7 +21,58 @@ fn within<T>(secs: u64, f: impl FnOnce() -> T) -> T {
 #[test]
 fn parser_never_panics_on_garbage() {
     let mut rng = Rng::from_seed(1);
-    let toks = ["h", "cx", "q", "[", "]", "(", ")", ";", ",", "pi", "1e999", "-", "*", "/", "gate", "{", "}", "if", "==", "measure", "->", "qreg", "creg", "OPENQASM", "2.0", "3.0", "qubit", "bit", "c", "0", "99999999999999999999", "rz", "//", "/*", "*/", "\n", "\"", "include", "reset", "barrier", "swap", "u3", "ccx", "x", "=", "$0", "NaN", "inf", "ø", "😀"];
+    let toks = [
+        "h",
+        "cx",
+        "q",
+        "[",
+        "]",
+        "(",
+        ")",
+        ";",
+        ",",
+        "pi",
+        "1e999",
+        "-",
+        "*",
+        "/",
+        "gate",
+        "{",
+        "}",
+        "if",
+        "==",
+        "measure",
+        "->",
+        "qreg",
+        "creg",
+        "OPENQASM",
+        "2.0",
+        "3.0",
+        "qubit",
+        "bit",
+        "c",
+        "0",
+        "99999999999999999999",
+        "rz",
+        "//",
+        "/*",
+        "*/",
+        "\n",
+        "\"",
+        "include",
+        "reset",
+        "barrier",
+        "swap",
+        "u3",
+        "ccx",
+        "x",
+        "=",
+        "$0",
+        "NaN",
+        "inf",
+        "ø",
+        "😀",
+    ];
     for _ in 0..4000 {
         let len = (rng.next_u64() % 40) as usize;
         let mut s = String::new();
@@ -50,7 +105,10 @@ fn parser_mutations_of_valid_programs_never_panic() {
                 }
             }
             let s = String::from_utf8_lossy(&b).to_string();
-            assert!(std::panic::catch_unwind(|| qasm::parse(&s)).is_ok(), "PANIC: {s:?}");
+            assert!(
+                std::panic::catch_unwind(|| qasm::parse(&s)).is_ok(),
+                "PANIC: {s:?}"
+            );
         }
     }
 }
@@ -64,7 +122,10 @@ fn bomb_4096_qubits_dense_rejected() {
     let p = qasm::parse("OPENQASM 2.0;\nqreg q[4000];\nh q[0];\nt q[0];\n").unwrap();
     within(10, || {
         let r = sample_with(&p, 4, &NoiseModel::default(), Some(1), Backend::StateVector);
-        assert!(r.is_err(), "4000 qubiți pe vector de stare trebuie refuzați, nu alocați");
+        assert!(
+            r.is_err(),
+            "4000 qubiți pe vector de stare trebuie refuzați, nu alocați"
+        );
     });
 }
 #[test]
@@ -76,7 +137,8 @@ fn bomb_state_new_40() {
 fn bomb_recursive_gate_defs() {
     let rec = "OPENQASM 2.0;\nqreg q[1];\ngate a x { b x; }\ngate b x { a x; }\na q[0];\n";
     within(5, || {
-        let _ = std::panic::catch_unwind(|| qasm::parse(rec)).expect("panic/stack overflow la recursie");
+        let _ = std::panic::catch_unwind(|| qasm::parse(rec))
+            .expect("panic/stack overflow la recursie");
     });
 }
 #[test]
@@ -87,15 +149,21 @@ fn bomb_exponential_gate_expansion() {
     }
     s.push_str("g39 q[0];\n");
     within(10, || {
-        let r = std::panic::catch_unwind(|| qasm::parse(&s)).expect("panic la expansiune exponențială");
+        let r =
+            std::panic::catch_unwind(|| qasm::parse(&s)).expect("panic la expansiune exponențială");
         assert!(r.is_err(), "2^39 porți trebuie refuzate");
     });
 }
 #[test]
 fn bomb_deep_expression_nesting() {
-    let deep = format!("OPENQASM 2.0;\nqreg q[1];\nrz({}1{}) q[0];\n", "(".repeat(50_000), ")".repeat(50_000));
+    let deep = format!(
+        "OPENQASM 2.0;\nqreg q[1];\nrz({}1{}) q[0];\n",
+        "(".repeat(50_000),
+        ")".repeat(50_000)
+    );
     within(10, || {
-        let _ = std::panic::catch_unwind(|| qasm::parse(&deep)).expect("panic/stack overflow la expresie imbricată");
+        let _ = std::panic::catch_unwind(|| qasm::parse(&deep))
+            .expect("panic/stack overflow la expresie imbricată");
     });
 }
 
@@ -107,7 +175,10 @@ fn nan_and_inf_angles_do_not_poison_state() {
             let r = analyze(&p, Backend::Auto, 4, 64, Some(1));
             if let Ok(an) = r {
                 for t in &an.top {
-                    assert!(t.prob.is_finite(), "probabilitate non-finită pentru unghi {a}");
+                    assert!(
+                        t.prob.is_finite(),
+                        "probabilitate non-finită pentru unghi {a}"
+                    );
                 }
             }
         }
@@ -116,7 +187,14 @@ fn nan_and_inf_angles_do_not_poison_state() {
 
 #[test]
 fn out_of_range_and_duplicate_qubits_rejected() {
-    for bad in ["cx q[0],q[0];", "cx q[0],q[5];", "h q[2];", "ccx q[0],q[1],q[1];", "swap q[0],q[0];", "measure q[0] -> c[9];"] {
+    for bad in [
+        "cx q[0],q[0];",
+        "cx q[0],q[5];",
+        "h q[2];",
+        "ccx q[0],q[1],q[1];",
+        "swap q[0],q[0];",
+        "measure q[0] -> c[9];",
+    ] {
         let src = format!("{}{bad}\n", hdr(2));
         match qasm::parse(&src) {
             Err(_) => {}
@@ -186,9 +264,17 @@ fn differential_statevector_vs_sparse_general_circuits() {
     for _ in 0..60 {
         let n = 2 + (rng.next_u64() % 6) as usize;
         let p = random_circuit(&mut rng, n, 40, false);
-        let (a, b) = (dist(&p, Backend::StateVector, n), dist(&p, Backend::Sparse, n));
+        let (a, b) = (
+            dist(&p, Backend::StateVector, n),
+            dist(&p, Backend::Sparse, n),
+        );
         for i in 0..a.len() {
-            assert!((a[i] - b[i]).abs() < 1e-9, "SV≠Sparse la {i:b}: {} vs {}", a[i], b[i]);
+            assert!(
+                (a[i] - b[i]).abs() < 1e-9,
+                "SV≠Sparse la {i:b}: {} vs {}",
+                a[i],
+                b[i]
+            );
         }
         assert!((a.iter().sum::<f64>() - 1.0).abs() < 1e-9);
     }
@@ -204,8 +290,18 @@ fn differential_statevector_vs_stabilizer_clifford() {
         // stabilizatorul: compară marginalele p(1) exacte
         let st = analyze(&p, Backend::Stabilizer, 1, 20000, Some(5)).unwrap();
         for q in 0..n {
-            let exact: f64 = a.iter().enumerate().filter(|(i, _)| (i >> q) & 1 == 1).map(|(_, x)| x).sum();
-            assert!((st.p_one[q] - exact).abs() < 1e-9, "p1[{q}] stabilizator {} vs {}", st.p_one[q], exact);
+            let exact: f64 = a
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| (i >> q) & 1 == 1)
+                .map(|(_, x)| x)
+                .sum();
+            assert!(
+                (st.p_one[q] - exact).abs() < 1e-9,
+                "p1[{q}] stabilizator {} vs {}",
+                st.p_one[q],
+                exact
+            );
         }
     }
 }
@@ -224,15 +320,30 @@ fn state_stays_normalized_after_many_gates() {
     for g in p.gates() {
         st.apply(g).unwrap();
     }
-    assert!((st.norm_sqr() - 1.0).abs() < 1e-8, "derivă de normă: {}", st.norm_sqr());
+    assert!(
+        (st.norm_sqr() - 1.0).abs() < 1e-8,
+        "derivă de normă: {}",
+        st.norm_sqr()
+    );
 }
 
 // ---------------------------------------------------------------- statistică și reproductibilitate
 #[test]
 fn sampling_matches_distribution_chi_square() {
-    let p = qasm::parse(&format!("{}ry(1.0) q[0];\nh q[1];\ncx q[1],q[2];\nrx(0.4) q[0];\n", hdr(3))).unwrap();
+    let p = qasm::parse(&format!(
+        "{}ry(1.0) q[0];\nh q[1];\ncx q[1],q[2];\nrx(0.4) q[0];\n",
+        hdr(3)
+    ))
+    .unwrap();
     let shots = 200_000;
-    let c = sample_with(&p, shots, &NoiseModel::default(), Some(9), Backend::StateVector).unwrap();
+    let c = sample_with(
+        &p,
+        shots,
+        &NoiseModel::default(),
+        Some(9),
+        Backend::StateVector,
+    )
+    .unwrap();
     let ex = dist(&p.with_measure_all(), Backend::StateVector, 3);
     let mut chi = 0.0;
     let mut dof = 0;
@@ -244,13 +355,24 @@ fn sampling_matches_distribution_chi_square() {
             dof += 1;
         }
     }
-    assert!(chi < 30.0 + 4.0 * dof as f64, "chi²={chi} (gdl {dof}): eșantionare părtinitoare");
+    assert!(
+        chi < 30.0 + 4.0 * dof as f64,
+        "chi²={chi} (gdl {dof}): eșantionare părtinitoare"
+    );
 }
 
 #[test]
 fn seed_reproducible_and_thread_independent() {
-    let p = qasm::parse(&format!("{}h q[0];\nh q[1];\ncx q[1],q[2];\nt q[0];\nh q[0];\n", hdr(3))).unwrap();
-    let noise = NoiseModel { depol1: 0.01, depol2: 0.02, readout: 0.01 };
+    let p = qasm::parse(&format!(
+        "{}h q[0];\nh q[1];\ncx q[1],q[2];\nt q[0];\nh q[0];\n",
+        hdr(3)
+    ))
+    .unwrap();
+    let noise = NoiseModel {
+        depol1: 0.01,
+        depol2: 0.02,
+        readout: 0.01,
+    };
     set_threads(1);
     let a = sample_with(&p, 3000, &noise, Some(42), Backend::Auto).unwrap();
     let b = sample_with(&p, 3000, &noise, Some(42), Backend::Auto).unwrap();
@@ -267,10 +389,18 @@ fn edge_shots_and_empty_programs() {
     assert!(c.is_ok());
     let p = qasm::parse(&format!("{}h q[0];\n", hdr(1))).unwrap();
     for shots in [0usize, 1] {
-        let _ = std::panic::catch_unwind(|| sample_with(&p, shots, &NoiseModel::default(), Some(1), Backend::Auto)).expect("panic la shots limită");
+        let _ = std::panic::catch_unwind(|| {
+            sample_with(&p, shots, &NoiseModel::default(), Some(1), Backend::Auto)
+        })
+        .expect("panic la shots limită");
     }
-    let bad = NoiseModel { depol1: 5.0, depol2: -1.0, readout: f64::NAN };
-    let _ = std::panic::catch_unwind(|| sample_with(&p, 10, &bad, Some(1), Backend::Auto)).expect("panic la zgomot invalid");
+    let bad = NoiseModel {
+        depol1: 5.0,
+        depol2: -1.0,
+        readout: f64::NAN,
+    };
+    let _ = std::panic::catch_unwind(|| sample_with(&p, 10, &bad, Some(1), Backend::Auto))
+        .expect("panic la zgomot invalid");
 }
 
 #[test]
@@ -280,7 +410,11 @@ fn dynamic_circuit_semantics() {
     let p = qasm::parse(src).unwrap();
     let c = sample_with(&p, 2000, &NoiseModel::default(), Some(4), Backend::Auto).unwrap();
     for (k, _) in c.sorted() {
-        assert!(!c.bitstring(&k).starts_with('1'), "teleportarea a eșuat: r=1 în {}", c.bitstring(&k));
+        assert!(
+            !c.bitstring(&k).starts_with('1'),
+            "teleportarea a eșuat: r=1 în {}",
+            c.bitstring(&k)
+        );
     }
 }
 
@@ -292,11 +426,16 @@ fn wide_stabilizer_correlations_at_1000_qubits() {
         s.push_str(&format!("cx q[{i}],q[{}];\n", i + 1));
     }
     let p = qasm::parse(&s).unwrap();
-    let c = within(30, || sample_with(&p, 30, &NoiseModel::default(), Some(8), Backend::Auto).unwrap());
+    let c = within(30, || {
+        sample_with(&p, 30, &NoiseModel::default(), Some(8), Backend::Auto).unwrap()
+    });
     let mut zeros = 0;
     for (k, m) in c.sorted() {
         let b = c.bitstring(&k);
-        assert!(b.chars().all(|x| x == b.chars().next().unwrap()), "GHZ necorelat");
+        assert!(
+            b.chars().all(|x| x == b.chars().next().unwrap()),
+            "GHZ necorelat"
+        );
         if b.starts_with('0') {
             zeros += m;
         }
@@ -307,7 +446,23 @@ fn wide_stabilizer_correlations_at_1000_qubits() {
 #[test]
 fn invalid_noise_probabilities_are_rejected() {
     let p = qasm::parse(&format!("{}h q[0];\n", hdr(1))).unwrap();
-    for bad in [NoiseModel { depol1: 9.0, depol2: 0.0, readout: 0.0 }, NoiseModel { depol1: 0.0, depol2: -0.1, readout: 0.0 }, NoiseModel { depol1: 0.0, depol2: 0.0, readout: f64::NAN }] {
+    for bad in [
+        NoiseModel {
+            depol1: 9.0,
+            depol2: 0.0,
+            readout: 0.0,
+        },
+        NoiseModel {
+            depol1: 0.0,
+            depol2: -0.1,
+            readout: 0.0,
+        },
+        NoiseModel {
+            depol1: 0.0,
+            depol2: 0.0,
+            readout: f64::NAN,
+        },
+    ] {
         assert!(sample_with(&p, 10, &bad, Some(1), Backend::Auto).is_err());
     }
 }

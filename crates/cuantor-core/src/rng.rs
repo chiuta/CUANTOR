@@ -16,7 +16,14 @@ fn splitmix(x: &mut u64) -> u64 {
 impl Rng {
     pub fn from_seed(seed: u64) -> Self {
         let mut x = seed;
-        Rng { s: [splitmix(&mut x), splitmix(&mut x), splitmix(&mut x), splitmix(&mut x)] }
+        Rng {
+            s: [
+                splitmix(&mut x),
+                splitmix(&mut x),
+                splitmix(&mut x),
+                splitmix(&mut x),
+            ],
+        }
     }
     /// Seed din entropia OS (getrandom); în caz de eșec, ceas + adresă.
     pub fn from_entropy() -> Self {

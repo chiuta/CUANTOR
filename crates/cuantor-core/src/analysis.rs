@@ -38,7 +38,13 @@ pub struct Analysis {
 }
 
 /// Analizează partea unitară a programului (măsurările/reset/if sunt ignorate).
-pub fn analyze(prog: &Program, req: Backend, top_k: usize, sample_shots: usize, seed: Option<u64>) -> Result<Analysis> {
+pub fn analyze(
+    prog: &Program,
+    req: Backend,
+    top_k: usize,
+    sample_shots: usize,
+    seed: Option<u64>,
+) -> Result<Analysis> {
     prog.check()?;
     let backend = choose_backend(prog, req)?;
     let n = prog.n_qubits;
@@ -80,13 +86,25 @@ pub fn analyze(prog: &Program, req: Backend, top_k: usize, sample_shots: usize, 
             let mut top: Vec<TopState> = heap
                 .into_iter()
                 .map(|Reverse((_, i))| TopState {
-                    bits: (0..n).rev().map(|q| if i >> q & 1 == 1 { '1' } else { '0' }).collect(),
+                    bits: (0..n)
+                        .rev()
+                        .map(|q| if i >> q & 1 == 1 { '1' } else { '0' })
+                        .collect(),
                     prob: amp[i].norm_sqr(),
                     amp: Some(amp[i]),
                 })
                 .collect();
-            top.sort_by(|a, b| b.prob.partial_cmp(&a.prob).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.bits.cmp(&b.bits)));
-            let bloch = if n <= 12 { Some((0..n).map(|q| st.bloch(q)).collect()) } else { None };
+            top.sort_by(|a, b| {
+                b.prob
+                    .partial_cmp(&a.prob)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then_with(|| a.bits.cmp(&b.bits))
+            });
+            let bloch = if n <= 12 {
+                Some((0..n).map(|q| st.bloch(q)).collect())
+            } else {
+                None
+            };
             Ok(Analysis {
                 backend: Backend::StateVector,
                 n,
@@ -106,7 +124,15 @@ pub fn analyze(prog: &Program, req: Backend, top_k: usize, sample_shots: usize, 
                 sp.apply(op)?;
             }
             let p_one: Vec<f64> = (0..n).map(|q| sp.prob_one(q)).collect();
-            let top = sp.top(top_k).into_iter().map(|(k, a)| TopState { bits: sp.bitstring(&k), prob: a.norm_sqr(), amp: Some(a) }).collect();
+            let top = sp
+                .top(top_k)
+                .into_iter()
+                .map(|(k, a)| TopState {
+                    bits: sp.bitstring(&k),
+                    prob: a.norm_sqr(),
+                    amp: Some(a),
+                })
+                .collect();
             Ok(Analysis {
                 backend,
                 n,
@@ -132,7 +158,9 @@ pub fn analyze(prog: &Program, req: Backend, top_k: usize, sample_shots: usize, 
             let shots = ((3e8 / cost.max(1.0)) as usize).clamp(8, sample_shots.max(8));
             let th = crate::state::threads().min(shots).max(1);
             let per = shots.div_ceil(th);
-            let jobs: Vec<(usize, Rng)> = (0..th).map(|t| (per.min(shots - (t * per).min(shots)), rng.fork())).collect();
+            let jobs: Vec<(usize, Rng)> = (0..th)
+                .map(|t| (per.min(shots - (t * per).min(shots)), rng.fork()))
+                .collect();
             let hist: Vec<BTreeMap<Vec<u64>, usize>> = std::thread::scope(|s| {
                 let hs: Vec<_> = jobs
                     .into_iter()
@@ -154,7 +182,9 @@ pub fn analyze(prog: &Program, req: Backend, top_k: usize, sample_shots: usize, 
                         })
                     })
                     .collect();
-                hs.into_iter().map(|h| h.join().unwrap_or_default()).collect()
+                hs.into_iter()
+                    .map(|h| h.join().unwrap_or_default())
+                    .collect()
             });
             let mut total: BTreeMap<Vec<u64>, usize> = BTreeMap::new();
             let mut used = 0;
@@ -173,7 +203,16 @@ pub fn analyze(prog: &Program, req: Backend, top_k: usize, sample_shots: usize, 
                 .into_iter()
                 .take(top_k)
                 .map(|(k, c)| TopState {
-                    bits: (0..n).rev().map(|q| if k[q / 64] >> (q % 64) & 1 == 1 { '1' } else { '0' }).collect(),
+                    bits: (0..n)
+                        .rev()
+                        .map(|q| {
+                            if k[q / 64] >> (q % 64) & 1 == 1 {
+                                '1'
+                            } else {
+                                '0'
+                            }
+                        })
+                        .collect(),
                     prob: c as f64 / used as f64,
                     amp: None,
                 })

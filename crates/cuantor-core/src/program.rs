@@ -31,7 +31,10 @@ impl Kind {
         let i = C64::I;
         let h = FRAC_1_SQRT_2;
         match *self {
-            Kind::H => [[C64::new(h, 0.0), C64::new(h, 0.0)], [C64::new(h, 0.0), C64::new(-h, 0.0)]],
+            Kind::H => [
+                [C64::new(h, 0.0), C64::new(h, 0.0)],
+                [C64::new(h, 0.0), C64::new(-h, 0.0)],
+            ],
             Kind::X => [[z, o], [o, z]],
             Kind::Y => [[z, -i], [i, z]],
             Kind::Z => [[o, z], [z, -o]],
@@ -46,13 +49,22 @@ impl Kind {
             }
             Kind::Rx(t) => {
                 let (c, s) = ((t / 2.0).cos(), (t / 2.0).sin());
-                [[C64::new(c, 0.0), C64::new(0.0, -s)], [C64::new(0.0, -s), C64::new(c, 0.0)]]
+                [
+                    [C64::new(c, 0.0), C64::new(0.0, -s)],
+                    [C64::new(0.0, -s), C64::new(c, 0.0)],
+                ]
             }
             Kind::Ry(t) => {
                 let (c, s) = ((t / 2.0).cos(), (t / 2.0).sin());
-                [[C64::new(c, 0.0), C64::new(-s, 0.0)], [C64::new(s, 0.0), C64::new(c, 0.0)]]
+                [
+                    [C64::new(c, 0.0), C64::new(-s, 0.0)],
+                    [C64::new(s, 0.0), C64::new(c, 0.0)],
+                ]
             }
-            Kind::Rz(t) => [[C64::from_polar(1.0, -t / 2.0), z], [z, C64::from_polar(1.0, t / 2.0)]],
+            Kind::Rz(t) => [
+                [C64::from_polar(1.0, -t / 2.0), z],
+                [z, C64::from_polar(1.0, t / 2.0)],
+            ],
             Kind::P(t) => [[o, z], [z, C64::from_polar(1.0, t)]],
             Kind::U(t, p, l) => {
                 let (c, s) = ((t / 2.0).cos(), (t / 2.0).sin());
@@ -91,14 +103,26 @@ pub struct Op {
 
 impl Op {
     pub fn new(kind: Kind, controls: Vec<usize>, targets: Vec<usize>) -> Op {
-        Op { kind, controls, targets }
+        Op {
+            kind,
+            controls,
+            targets,
+        }
     }
     pub fn single(kind: Kind, q: usize) -> Op {
-        Op { kind, controls: vec![], targets: vec![q] }
+        Op {
+            kind,
+            controls: vec![],
+            targets: vec![q],
+        }
     }
     /// Toți qubiții implicați: controalele, apoi țintele.
     pub fn qubits(&self) -> Vec<usize> {
-        self.controls.iter().chain(self.targets.iter()).copied().collect()
+        self.controls
+            .iter()
+            .chain(self.targets.iter())
+            .copied()
+            .collect()
     }
     pub fn validate(&self, n: usize) -> Result<()> {
         let want = if self.kind == Kind::Swap { 2 } else { 1 };
@@ -185,10 +209,17 @@ pub struct Creg {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Instr {
     Gate(Op),
-    Measure { q: usize, c: usize },
+    Measure {
+        q: usize,
+        c: usize,
+    },
     Reset(usize),
     /// `if (creg == value) op;`
-    If { creg: usize, value: u64, op: Op },
+    If {
+        creg: usize,
+        value: u64,
+        op: Op,
+    },
     Barrier,
 }
 
@@ -211,8 +242,16 @@ pub fn fmt_angle_q(a: f64) -> String {
             let p = p as i64;
             let sg = if p < 0 { "-" } else { "" };
             let ap = p.abs();
-            let num = if ap == 1 { "pi".to_string() } else { format!("{ap}*pi") };
-            return if q == 1 { format!("{sg}{num}") } else { format!("{sg}{num}/{q}") };
+            let num = if ap == 1 {
+                "pi".to_string()
+            } else {
+                format!("{ap}*pi")
+            };
+            return if q == 1 {
+                format!("{sg}{num}")
+            } else {
+                format!("{sg}{num}/{q}")
+            };
         }
     }
     format!("{a:.9}")
@@ -230,8 +269,16 @@ pub fn fmt_angle(a: f64) -> String {
             let p = p as i64;
             let sg = if p < 0 { "−" } else { "" };
             let ap = p.abs();
-            let num = if ap == 1 { "π".to_string() } else { format!("{ap}π") };
-            return if q == 1 { format!("{sg}{num}") } else { format!("{sg}{num}/{q}") };
+            let num = if ap == 1 {
+                "π".to_string()
+            } else {
+                format!("{ap}π")
+            };
+            return if q == 1 {
+                format!("{sg}{num}")
+            } else {
+                format!("{sg}{num}/{q}")
+            };
         }
     }
     format!("{:.3}", a)
@@ -239,13 +286,22 @@ pub fn fmt_angle(a: f64) -> String {
 
 impl Program {
     pub fn new(n_qubits: usize) -> Program {
-        Program { n_qubits, n_clbits: 0, cregs: vec![], instrs: vec![] }
+        Program {
+            n_qubits,
+            n_clbits: 0,
+            cregs: vec![],
+            instrs: vec![],
+        }
     }
     pub fn add_creg(&mut self, name: &str, size: usize) -> Result<usize> {
         if self.n_clbits + size > crate::MAX_CLBITS {
             return Err(err!("maximum {} biți clasici", crate::MAX_CLBITS));
         }
-        self.cregs.push(Creg { name: name.into(), offset: self.n_clbits, size });
+        self.cregs.push(Creg {
+            name: name.into(),
+            offset: self.n_clbits,
+            size,
+        });
         self.n_clbits += size;
         Ok(self.cregs.len() - 1)
     }
@@ -297,13 +353,23 @@ impl Program {
         self
     }
     pub fn gates(&self) -> impl Iterator<Item = &Op> {
-        self.instrs.iter().filter_map(|i| if let Instr::Gate(o) = i { Some(o) } else { None })
+        self.instrs.iter().filter_map(|i| {
+            if let Instr::Gate(o) = i {
+                Some(o)
+            } else {
+                None
+            }
+        })
     }
     pub fn has_measure(&self) -> bool {
-        self.instrs.iter().any(|i| matches!(i, Instr::Measure { .. }))
+        self.instrs
+            .iter()
+            .any(|i| matches!(i, Instr::Measure { .. }))
     }
     pub fn is_unitary(&self) -> bool {
-        self.instrs.iter().all(|i| matches!(i, Instr::Gate(_) | Instr::Barrier))
+        self.instrs
+            .iter()
+            .all(|i| matches!(i, Instr::Gate(_) | Instr::Barrier))
     }
     /// Toate porțile sunt Clifford (simulabile exact cu motorul stabilizator)?
     pub fn is_clifford(&self) -> bool {
@@ -315,7 +381,11 @@ impl Program {
     /// Validează indicii și numărul de qubiți/biți.
     pub fn check(&self) -> Result<()> {
         if self.n_qubits == 0 || self.n_qubits > crate::MAX_QUBITS_TOTAL {
-            return Err(err!("număr de qubiți invalid: {} (1..={})", self.n_qubits, crate::MAX_QUBITS_TOTAL));
+            return Err(err!(
+                "număr de qubiți invalid: {} (1..={})",
+                self.n_qubits,
+                crate::MAX_QUBITS_TOTAL
+            ));
         }
         if self.n_clbits > crate::MAX_CLBITS {
             return Err(err!("maximum {} biți clasici", crate::MAX_CLBITS));
@@ -350,7 +420,11 @@ impl Program {
         if p.n_clbits < self.n_qubits {
             let missing = self.n_qubits - p.n_clbits;
             let off = p.n_clbits;
-            p.cregs.push(Creg { name: "meas".into(), offset: off, size: missing });
+            p.cregs.push(Creg {
+                name: "meas".into(),
+                offset: off,
+                size: missing,
+            });
             p.n_clbits += missing;
         }
         for q in 0..self.n_qubits {
@@ -371,9 +445,20 @@ impl Program {
                     let par = if ps.is_empty() {
                         String::new()
                     } else {
-                        format!("({})", ps.iter().map(|a| fmt_angle_q(*a)).collect::<Vec<_>>().join(","))
+                        format!(
+                            "({})",
+                            ps.iter()
+                                .map(|a| fmt_angle_q(*a))
+                                .collect::<Vec<_>>()
+                                .join(",")
+                        )
                     };
-                    let qs = o.qubits().iter().map(|q| format!("q[{q}]")).collect::<Vec<_>>().join(",");
+                    let qs = o
+                        .qubits()
+                        .iter()
+                        .map(|q| format!("q[{q}]"))
+                        .collect::<Vec<_>>()
+                        .join(",");
                     format!("{nm}{par} {qs};")
                 }
                 None => format!("// poartă fără nume standard: {}", o.label()),
@@ -385,7 +470,10 @@ impl Program {
                     let _ = writeln!(s, "{}", fmt_op(o));
                 }
                 Instr::Measure { q, c } => {
-                    let cr = self.cregs.iter().find(|r| *c >= r.offset && *c < r.offset + r.size);
+                    let cr = self
+                        .cregs
+                        .iter()
+                        .find(|r| *c >= r.offset && *c < r.offset + r.size);
                     if let Some(r) = cr {
                         let _ = writeln!(s, "measure q[{q}] -> {}[{}];", r.name, c - r.offset);
                     }
@@ -394,7 +482,13 @@ impl Program {
                     let _ = writeln!(s, "reset q[{q}];");
                 }
                 Instr::If { creg, value, op } => {
-                    let _ = writeln!(s, "if({}=={}) {}", self.cregs[*creg].name, value, fmt_op(op));
+                    let _ = writeln!(
+                        s,
+                        "if({}=={}) {}",
+                        self.cregs[*creg].name,
+                        value,
+                        fmt_op(op)
+                    );
                 }
                 Instr::Barrier => {
                     let _ = writeln!(s, "barrier q;");
@@ -420,8 +514,23 @@ impl Program {
                         "cu1" => "cp",
                         x => x,
                     };
-                    let par = if ps.is_empty() { String::new() } else { format!("({})", ps.iter().map(|a| fmt_angle_q(*a)).collect::<Vec<_>>().join(", ")) };
-                    let qs = o.qubits().iter().map(|q| format!("q[{q}]")).collect::<Vec<_>>().join(", ");
+                    let par = if ps.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            "({})",
+                            ps.iter()
+                                .map(|a| fmt_angle_q(*a))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                    };
+                    let qs = o
+                        .qubits()
+                        .iter()
+                        .map(|q| format!("q[{q}]"))
+                        .collect::<Vec<_>>()
+                        .join(", ");
                     format!("{nm}{par} {qs};")
                 }
                 None => format!("// poartă fără nume standard: {}", o.label()),
@@ -433,7 +542,11 @@ impl Program {
                     let _ = writeln!(s, "{}", fmt_op(o));
                 }
                 Instr::Measure { q, c } => {
-                    if let Some(r) = self.cregs.iter().find(|r| *c >= r.offset && *c < r.offset + r.size) {
+                    if let Some(r) = self
+                        .cregs
+                        .iter()
+                        .find(|r| *c >= r.offset && *c < r.offset + r.size)
+                    {
                         let _ = writeln!(s, "{}[{}] = measure q[{q}];", r.name, c - r.offset);
                     }
                 }
@@ -441,7 +554,13 @@ impl Program {
                     let _ = writeln!(s, "reset q[{q}];");
                 }
                 Instr::If { creg, value, op } => {
-                    let _ = writeln!(s, "if ({} == {}) {{ {} }}", self.cregs[*creg].name, value, fmt_op(op));
+                    let _ = writeln!(
+                        s,
+                        "if ({} == {}) {{ {} }}",
+                        self.cregs[*creg].name,
+                        value,
+                        fmt_op(op)
+                    );
                 }
                 Instr::Barrier => {
                     let _ = writeln!(s, "barrier q;");
@@ -452,18 +571,40 @@ impl Program {
     }
     /// Export Qiskit (Python), doar pentru citire.
     pub fn to_qiskit(&self) -> String {
-        let mut s = String::from("from qiskit import QuantumRegister, ClassicalRegister, QuantumCircuit\n\n");
+        let mut s = String::from(
+            "from qiskit import QuantumRegister, ClassicalRegister, QuantumCircuit\n\n",
+        );
         let _ = writeln!(s, "qreg_q = QuantumRegister({}, 'q')", self.n_qubits);
         for c in &self.cregs {
-            let _ = writeln!(s, "creg_{0} = ClassicalRegister({1}, '{0}')", c.name, c.size);
+            let _ = writeln!(
+                s,
+                "creg_{0} = ClassicalRegister({1}, '{0}')",
+                c.name, c.size
+            );
         }
-        let regs = self.cregs.iter().map(|c| format!("creg_{}", c.name)).collect::<Vec<_>>().join(", ");
-        let _ = writeln!(s, "circuit = QuantumCircuit(qreg_q{}{})\n", if regs.is_empty() { "" } else { ", " }, regs);
+        let regs = self
+            .cregs
+            .iter()
+            .map(|c| format!("creg_{}", c.name))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(
+            s,
+            "circuit = QuantumCircuit(qreg_q{}{})\n",
+            if regs.is_empty() { "" } else { ", " },
+            regs
+        );
         let fmt_op = |o: &Op| -> String {
             match o.qasm_name() {
                 Some((nm, ps)) => {
                     let nm = match nm {
-                        "u1" | "cu1" => if nm == "u1" { "p" } else { "cp" },
+                        "u1" | "cu1" => {
+                            if nm == "u1" {
+                                "p"
+                            } else {
+                                "cp"
+                            }
+                        }
                         "u3" => "u",
                         x => x,
                     };
@@ -480,15 +621,30 @@ impl Program {
                     let _ = writeln!(s, "{}", fmt_op(o));
                 }
                 Instr::Measure { q, c } => {
-                    if let Some(r) = self.cregs.iter().find(|r| *c >= r.offset && *c < r.offset + r.size) {
-                        let _ = writeln!(s, "circuit.measure(qreg_q[{q}], creg_{}[{}])", r.name, c - r.offset);
+                    if let Some(r) = self
+                        .cregs
+                        .iter()
+                        .find(|r| *c >= r.offset && *c < r.offset + r.size)
+                    {
+                        let _ = writeln!(
+                            s,
+                            "circuit.measure(qreg_q[{q}], creg_{}[{}])",
+                            r.name,
+                            c - r.offset
+                        );
                     }
                 }
                 Instr::Reset(q) => {
                     let _ = writeln!(s, "circuit.reset(qreg_q[{q}])");
                 }
                 Instr::If { creg, value, op } => {
-                    let _ = writeln!(s, "{}.c_if(creg_{}, {})", fmt_op(op), self.cregs[*creg].name, value);
+                    let _ = writeln!(
+                        s,
+                        "{}.c_if(creg_{}, {})",
+                        fmt_op(op),
+                        self.cregs[*creg].name,
+                        value
+                    );
                 }
                 Instr::Barrier => {
                     let _ = writeln!(s, "circuit.barrier()");

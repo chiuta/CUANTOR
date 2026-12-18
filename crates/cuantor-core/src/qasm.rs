@@ -80,11 +80,17 @@ fn split_statements(src: &str) -> Result<Vec<String>> {
     if !cur.trim().is_empty() {
         return Err(err!("instrucțiune neterminată cu ';': {}", cur.trim()));
     }
-    Ok(out.into_iter().map(|s| s.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|s| !s.is_empty()).collect())
+    Ok(out
+        .into_iter()
+        .map(|s| s.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|s| !s.is_empty())
+        .collect())
 }
 
 fn ident(s: &str) -> (&str, &str) {
-    let end = s.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(s.len());
+    let end = s
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(s.len());
     (&s[..end], s[end..].trim_start())
 }
 
@@ -107,7 +113,10 @@ fn split_top(s: &str) -> Vec<String> {
         }
     }
     out.push(cur);
-    out.into_iter().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect()
+    out.into_iter()
+        .map(|x| x.trim().to_string())
+        .filter(|x| !x.is_empty())
+        .collect()
 }
 
 /// `nume(p1,p2) a,b` → (nume, [p1,p2], [a,b])
@@ -147,7 +156,14 @@ struct Spec {
 }
 
 fn builtin(name: &str, p: &[f64]) -> Option<Spec> {
-    let s = |kind: Kind, ctrl, targets, np| Some(Spec { kind, ctrl, targets, np });
+    let s = |kind: Kind, ctrl, targets, np| {
+        Some(Spec {
+            kind,
+            ctrl,
+            targets,
+            np,
+        })
+    };
     match name {
         "h" => s(Kind::H, 0, 1, 0),
         "x" => s(Kind::X, 0, 1, 0),
@@ -180,8 +196,8 @@ fn builtin(name: &str, p: &[f64]) -> Option<Spec> {
 
 fn expected_params(name: &str) -> Option<usize> {
     Some(match name {
-        "h" | "x" | "y" | "z" | "s" | "sdg" | "t" | "tdg" | "sx" | "cx" | "CX" | "cnot" | "cy" | "cz" | "ch" | "swap" | "ccx"
-        | "toffoli" | "ccz" | "cswap" | "fredkin" => 0,
+        "h" | "x" | "y" | "z" | "s" | "sdg" | "t" | "tdg" | "sx" | "cx" | "CX" | "cnot" | "cy"
+        | "cz" | "ch" | "swap" | "ccx" | "toffoli" | "ccz" | "cswap" | "fredkin" => 0,
         "rx" | "ry" | "rz" | "u1" | "p" | "cp" | "cu1" | "crz" => 1,
         "u2" => 2,
         "u3" | "u" | "U" => 3,
@@ -192,41 +208,77 @@ fn expected_params(name: &str) -> Option<usize> {
 impl Ctx {
     fn resolve(&self, tok: &str) -> Result<Vec<usize>> {
         let (name, rest) = ident(tok);
-        let reg = self.qregs.iter().find(|r| r.0 == name).ok_or_else(|| err!("registru cuantic necunoscut: {tok}"))?;
+        let reg = self
+            .qregs
+            .iter()
+            .find(|r| r.0 == name)
+            .ok_or_else(|| err!("registru cuantic necunoscut: {tok}"))?;
         if rest.is_empty() {
             return Ok((0..reg.2).map(|k| reg.1 + k).collect());
         }
-        let inner = rest.strip_prefix('[').and_then(|r| r.strip_suffix(']')).ok_or_else(|| err!("argument invalid: {tok}"))?;
-        let k: usize = inner.trim().parse().map_err(|_| err!("index invalid: {tok}"))?;
+        let inner = rest
+            .strip_prefix('[')
+            .and_then(|r| r.strip_suffix(']'))
+            .ok_or_else(|| err!("argument invalid: {tok}"))?;
+        let k: usize = inner
+            .trim()
+            .parse()
+            .map_err(|_| err!("index invalid: {tok}"))?;
         if k >= reg.2 {
             return Err(err!("index în afara registrului: {tok}"));
         }
         Ok(vec![reg.1 + k])
     }
 
-    fn call_single(&self, name: &str, params: &[f64], qs: &[usize], depth: usize, out: &mut Vec<Op>) -> Result<()> {
+    fn call_single(
+        &self,
+        name: &str,
+        params: &[f64],
+        qs: &[usize],
+        depth: usize,
+        out: &mut Vec<Op>,
+    ) -> Result<()> {
         if depth > 64 {
             return Err(err!("recursivitate prea adâncă în definiții de porți"));
         }
         self.work.set(self.work.get() + 1);
         if self.work.get() > MAX_EXPANSION_WORK || out.len() > MAX_EXPANDED_OPS {
-            return Err(err!("expansiunea definițiilor de porți depășește limita ({MAX_EXPANDED_OPS} operații)"));
+            return Err(err!(
+                "expansiunea definițiilor de porți depășește limita ({MAX_EXPANDED_OPS} operații)"
+            ));
         }
         if let Some(def) = self.defs.get(name) {
             if params.len() != def.params.len() || qs.len() != def.args.len() {
                 return Err(err!("{name}: număr greșit de parametri/argumente"));
             }
-            let env: HashMap<String, f64> = def.params.iter().cloned().zip(params.iter().copied()).collect();
-            let amap: HashMap<&str, usize> = def.args.iter().map(|s| s.as_str()).zip(qs.iter().copied()).collect();
+            let env: HashMap<String, f64> = def
+                .params
+                .iter()
+                .cloned()
+                .zip(params.iter().copied())
+                .collect();
+            let amap: HashMap<&str, usize> = def
+                .args
+                .iter()
+                .map(|s| s.as_str())
+                .zip(qs.iter().copied())
+                .collect();
             for st in &def.body {
                 let (n2, p2, a2) = parse_call(st)?;
                 if n2 == "barrier" {
                     continue;
                 }
-                let pv = p2.iter().map(|e| expr::eval(e, &env)).collect::<Result<Vec<_>>>()?;
+                let pv = p2
+                    .iter()
+                    .map(|e| expr::eval(e, &env))
+                    .collect::<Result<Vec<_>>>()?;
                 let qv = a2
                     .iter()
-                    .map(|a| amap.get(a.as_str()).copied().ok_or_else(|| err!("argument necunoscut «{a}» în poarta {name}")))
+                    .map(|a| {
+                        amap.get(a.as_str())
+                            .copied()
+                            .ok_or_else(|| err!("argument necunoscut «{a}» în poarta {name}"))
+                    })
                     .collect::<Result<Vec<_>>>()?;
                 self.call_single(&n2, &pv, &qv, depth + 1, out)?;
             }
@@ -242,7 +294,11 @@ impl Ctx {
         let sp = builtin(name, params).ok_or_else(|| err!("poartă necunoscută: {name}"))?;
         debug_assert_eq!(sp.np, np);
         if qs.len() != sp.ctrl + sp.targets {
-            return Err(err!("{name} cere {} qubiți, primiți {}", sp.ctrl + sp.targets, qs.len()));
+            return Err(err!(
+                "{name} cere {} qubiți, primiți {}",
+                sp.ctrl + sp.targets,
+                qs.len()
+            ));
         }
         let op = Op::new(sp.kind, qs[..sp.ctrl].to_vec(), qs[sp.ctrl..].to_vec());
         op.validate(self.nq)?;
@@ -253,15 +309,24 @@ impl Ctx {
     fn call(&self, st: &str) -> Result<Vec<Op>> {
         let (name, ps, args) = parse_call(st)?;
         let env = HashMap::new();
-        let params = ps.iter().map(|e| expr::eval(e, &env)).collect::<Result<Vec<_>>>()?;
-        let lists = args.iter().map(|a| self.resolve(a)).collect::<Result<Vec<_>>>()?;
+        let params = ps
+            .iter()
+            .map(|e| expr::eval(e, &env))
+            .collect::<Result<Vec<_>>>()?;
+        let lists = args
+            .iter()
+            .map(|a| self.resolve(a))
+            .collect::<Result<Vec<_>>>()?;
         let len = lists.iter().map(|l| l.len()).max().unwrap_or(1);
         if lists.iter().any(|l| l.len() != 1 && l.len() != len) {
             return Err(err!("registre de dimensiuni diferite în: {st}"));
         }
         let mut out = vec![];
         for i in 0..len {
-            let qs: Vec<usize> = lists.iter().map(|l| if l.len() == 1 { l[0] } else { l[i] }).collect();
+            let qs: Vec<usize> = lists
+                .iter()
+                .map(|l| if l.len() == 1 { l[0] } else { l[i] })
+                .collect();
             self.call_single(&name, &params, &qs, 0, &mut out)?;
         }
         Ok(out)
@@ -270,8 +335,14 @@ impl Ctx {
 
 fn parse_decl(rest: &str) -> Result<(String, usize)> {
     let (name, r) = ident(rest);
-    let inner = r.strip_prefix('[').and_then(|x| x.strip_suffix(']')).ok_or_else(|| err!("declarație invalidă: {rest}"))?;
-    let n: usize = inner.trim().parse().map_err(|_| err!("dimensiune invalidă: {rest}"))?;
+    let inner = r
+        .strip_prefix('[')
+        .and_then(|x| x.strip_suffix(']'))
+        .ok_or_else(|| err!("declarație invalidă: {rest}"))?;
+    let n: usize = inner
+        .trim()
+        .parse()
+        .map_err(|_| err!("dimensiune invalidă: {rest}"))?;
     if name.is_empty() || n == 0 {
         return Err(err!("declarație invalidă: {rest}"));
     }
@@ -279,16 +350,30 @@ fn parse_decl(rest: &str) -> Result<(String, usize)> {
 }
 
 fn do_measure(cx: &mut Ctx, cregs_ready: &[(String, usize, usize)], st: &str) -> Result<()> {
-    let rest = st.trim_start_matches(|c: char| c.is_ascii_alphabetic()).trim();
-    let (a, b) = rest.split_once("->").ok_or_else(|| err!("measure invalid: {st}"))?;
+    let rest = st
+        .trim_start_matches(|c: char| c.is_ascii_alphabetic())
+        .trim();
+    let (a, b) = rest
+        .split_once("->")
+        .ok_or_else(|| err!("measure invalid: {st}"))?;
     let qs = cx.resolve(a.trim())?;
     let (cname, crest) = ident(b.trim());
-    let (_, off, size) = cregs_ready.iter().find(|c| c.0 == cname).cloned().ok_or_else(|| err!("registru clasic necunoscut: {cname}"))?;
+    let (_, off, size) = cregs_ready
+        .iter()
+        .find(|c| c.0 == cname)
+        .cloned()
+        .ok_or_else(|| err!("registru clasic necunoscut: {cname}"))?;
     let cs: Vec<usize> = if crest.is_empty() {
         (0..size).map(|k| off + k).collect()
     } else {
-        let inner = crest.strip_prefix('[').and_then(|x| x.strip_suffix(']')).ok_or_else(|| err!("measure invalid: {st}"))?;
-        let k: usize = inner.trim().parse().map_err(|_| err!("index invalid: {st}"))?;
+        let inner = crest
+            .strip_prefix('[')
+            .and_then(|x| x.strip_suffix(']'))
+            .ok_or_else(|| err!("measure invalid: {st}"))?;
+        let k: usize = inner
+            .trim()
+            .parse()
+            .map_err(|_| err!("index invalid: {st}"))?;
         if k >= size {
             return Err(err!("index în afara registrului clasic: {st}"));
         }
@@ -306,7 +391,13 @@ fn do_measure(cx: &mut Ctx, cregs_ready: &[(String, usize, usize)], st: &str) ->
 pub fn parse(text: &str) -> Result<Program> {
     let src = strip_comments(text);
     let stmts = split_statements(&src)?;
-    let mut cx = Ctx { qregs: vec![], nq: 0, prog: Program::new(1), defs: HashMap::new(), work: std::cell::Cell::new(0) };
+    let mut cx = Ctx {
+        qregs: vec![],
+        nq: 0,
+        prog: Program::new(1),
+        defs: HashMap::new(),
+        work: std::cell::Cell::new(0),
+    };
     let mut cregs_ready: Vec<(String, usize, usize)> = vec![]; // nume, offset, size
     for st in &stmts {
         let (head, rest) = ident(st);
@@ -314,7 +405,10 @@ pub fn parse(text: &str) -> Result<Program> {
         // OpenQASM 3: `c[0] = measure q[0]` -> `measure q[0] -> c[0]`
         if hl != "if" && st.contains('=') && st.contains("measure") {
             let (lhs, rhs) = st.split_once('=').unwrap();
-            let rhs = rhs.trim().strip_prefix("measure").ok_or_else(|| err!("instrucțiune invalidă: {st}"))?;
+            let rhs = rhs
+                .trim()
+                .strip_prefix("measure")
+                .ok_or_else(|| err!("instrucțiune invalidă: {st}"))?;
             let st2 = format!("measure {} -> {}", rhs.trim(), lhs.trim());
             do_measure(&mut cx, &cregs_ready, &st2)?;
             continue;
@@ -324,8 +418,16 @@ pub fn parse(text: &str) -> Result<Program> {
             "qubit" | "bit" => {
                 // OpenQASM 3: `qubit[4] q;` / `bit[4] c;` / `qubit q;`
                 let (n, name) = if let Some(r) = rest.strip_prefix('[') {
-                    let e = r.find(']').ok_or_else(|| err!("declarație invalidă: {st}"))?;
-                    (r[..e].trim().parse::<usize>().map_err(|_| err!("dimensiune invalidă: {st}"))?, r[e + 1..].trim().to_string())
+                    let e = r
+                        .find(']')
+                        .ok_or_else(|| err!("declarație invalidă: {st}"))?;
+                    (
+                        r[..e]
+                            .trim()
+                            .parse::<usize>()
+                            .map_err(|_| err!("dimensiune invalidă: {st}"))?,
+                        r[e + 1..].trim().to_string(),
+                    )
                 } else {
                     (1, rest.trim().to_string())
                 };
@@ -333,7 +435,10 @@ pub fn parse(text: &str) -> Result<Program> {
                 if hl == "qubit" {
                     let (name, n) = parse_decl(&decl)?;
                     if cx.nq + n > crate::MAX_QUBITS_TOTAL {
-                        return Err(err!("prea mulți qubiți (maxim {})", crate::MAX_QUBITS_TOTAL));
+                        return Err(err!(
+                            "prea mulți qubiți (maxim {})",
+                            crate::MAX_QUBITS_TOTAL
+                        ));
                     }
                     cx.qregs.push((name, cx.nq, n));
                     cx.nq += n;
@@ -347,7 +452,10 @@ pub fn parse(text: &str) -> Result<Program> {
             "qreg" => {
                 let (name, n) = parse_decl(rest)?;
                 if cx.nq + n > crate::MAX_QUBITS_TOTAL {
-                    return Err(err!("prea mulți qubiți (maxim {})", crate::MAX_QUBITS_TOTAL));
+                    return Err(err!(
+                        "prea mulți qubiți (maxim {})",
+                        crate::MAX_QUBITS_TOTAL
+                    ));
                 }
                 cx.qregs.push((name, cx.nq, n));
                 cx.nq += n;
@@ -361,16 +469,28 @@ pub fn parse(text: &str) -> Result<Program> {
             "gate" => {
                 let (name, r) = ident(rest);
                 let (params, r) = if let Some(r2) = r.strip_prefix('(') {
-                    let e = r2.find(')').ok_or_else(|| err!("paranteză lipsă în definiția porții {name}"))?;
+                    let e = r2
+                        .find(')')
+                        .ok_or_else(|| err!("paranteză lipsă în definiția porții {name}"))?;
                     (split_top(&r2[..e]), r2[e + 1..].trim_start())
                 } else {
                     (vec![], r)
                 };
-                let ob = r.find('{').ok_or_else(|| err!("lipsește '{{' în poarta {name}"))?;
+                let ob = r
+                    .find('{')
+                    .ok_or_else(|| err!("lipsește '{{' în poarta {name}"))?;
                 let args = split_top(&r[..ob]);
-                let body_txt = r[ob + 1..].trim_end().strip_suffix('}').ok_or_else(|| err!("lipsește '}}' în poarta {name}"))?;
-                let body = body_txt.split(';').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-                cx.defs.insert(name.to_string(), GateDef { params, args, body });
+                let body_txt = r[ob + 1..]
+                    .trim_end()
+                    .strip_suffix('}')
+                    .ok_or_else(|| err!("lipsește '}}' în poarta {name}"))?;
+                let body = body_txt
+                    .split(';')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+                cx.defs
+                    .insert(name.to_string(), GateDef { params, args, body });
             }
             "barrier" => cx.prog.instrs.push(Instr::Barrier),
             "reset" => {
@@ -380,14 +500,26 @@ pub fn parse(text: &str) -> Result<Program> {
             }
             "measure" => do_measure(&mut cx, &cregs_ready, st)?,
             "if" => {
-                let r = rest.strip_prefix('(').ok_or_else(|| err!("if invalid: {st}"))?;
+                let r = rest
+                    .strip_prefix('(')
+                    .ok_or_else(|| err!("if invalid: {st}"))?;
                 let e = r.find(')').ok_or_else(|| err!("if invalid: {st}"))?;
-                let (cn, val) = r[..e].split_once("==").ok_or_else(|| err!("if cere (registru==număr): {st}"))?;
-                let creg = cx.prog.cregs.iter().position(|c| c.name == cn.trim()).ok_or_else(|| err!("registru clasic necunoscut: {}", cn.trim()))?;
+                let (cn, val) = r[..e]
+                    .split_once("==")
+                    .ok_or_else(|| err!("if cere (registru==număr): {st}"))?;
+                let creg = cx
+                    .prog
+                    .cregs
+                    .iter()
+                    .position(|c| c.name == cn.trim())
+                    .ok_or_else(|| err!("registru clasic necunoscut: {}", cn.trim()))?;
                 if cx.prog.cregs[creg].size > 64 {
                     return Err(err!("if: registrul {} are peste 64 de biți", cn.trim()));
                 }
-                let value: u64 = val.trim().parse().map_err(|_| err!("valoare invalidă în if: {st}"))?;
+                let value: u64 = val
+                    .trim()
+                    .parse()
+                    .map_err(|_| err!("valoare invalidă în if: {st}"))?;
                 for op in cx.call(r[e + 1..].trim())? {
                     cx.prog.instrs.push(Instr::If { creg, value, op });
                 }
