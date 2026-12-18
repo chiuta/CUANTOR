@@ -80,9 +80,9 @@ Explained like you are 10, with a tiny summary for a 5-year-old after every chap
 
 Checked locally on 2026-12-18 with Rust 1.97.0 (stable):
 
-- `cargo fmt --all --check` — reports formatting differences (not yet reformatted)
-- `cargo clippy --workspace --all-targets -- -D warnings` — not completed in the time-limited run
-- `cargo test --workspace` — not completed in the time-limited run (build environment overloaded); run it locally before release.
+- `cargo fmt --all --check` — ok (after `cargo fmt`)
+- `cargo clippy -j1 -- -D warnings` — FAILED: 2 errors in `cuantor-core` (`clippy::precedence` at `state.rs:74`, `clippy::collapsible_else_if` at `analysis.rs:79`); not yet fixed, so the remaining crates were not linted
+- `cargo test -j1` — FAILED: `cuantor-core` test `adversarial::bomb_exponential_gate_expansion` (took 11.7 s, over its time limit; possibly sensitive to the 2-CPU machine) and 3 `cuantor-gui` tests (`app_renders_in_every_language`, `adversarial_ui_inputs_never_panic`, `renders_and_scales_without_panics`: epaint 0.37.0 panics with "Dropped TexturesDelta with 1 unapplied deltas"); all other suites pass. Not yet fixed.
 - `cargo audit` — not run (tool not installed in the build environment); Dependabot watches Cargo and GitHub Actions dependencies weekly.
 
 Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
