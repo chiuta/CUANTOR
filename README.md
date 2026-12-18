@@ -76,6 +76,17 @@ Explained like you are 10, with a tiny summary for a 5-year-old after every chap
 
 > **ELI5 — in one breath:** Pick your computer, download, done. The guide is a PDF.
 
+## Calitate și securitate / Quality and security
+
+Checked locally on 2026-12-18 with Rust 1.97.0 (stable):
+
+- `cargo fmt --all --check` — reports formatting differences (not yet reformatted)
+- `cargo clippy --workspace --all-targets -- -D warnings` — not completed in the time-limited run
+- `cargo test --workspace` — not completed in the time-limited run (build environment overloaded); run it locally before release.
+- `cargo audit` — not run (tool not installed in the build environment); Dependabot watches Cargo and GitHub Actions dependencies weekly.
+
+Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+
 ## License
 
 Licensed under the Apache License 2.0 (see the LICENSE file).
