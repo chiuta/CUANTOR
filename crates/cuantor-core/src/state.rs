@@ -71,7 +71,7 @@ impl State {
         amp.try_reserve_exact(len).map_err(|_| {
             err!(
                 "memorie insuficientă pentru {n} qubiți ({} MiB)",
-                len * 16 >> 20
+                (len * 16) >> 20
             )
         })?;
         amp.resize(len, C64::ZERO);

@@ -634,10 +634,10 @@ impl App {
                 self.pending = None;
                 self.selected = occ.filter(|&i| matches!(&self.doc.cells[i].item, Item::Gate(o) if o.kind.angle().is_some()));
                 self.sel_dirty = false;
-                if let Some(i) = self.selected {
-                    if let Item::Gate(o) = &self.doc.cells[i].item {
-                        self.angle_text = fmt_angle_q(o.kind.angle().unwrap_or(0.0));
-                    }
+                if let Some(i) = self.selected
+                    && let Item::Gate(o) = &self.doc.cells[i].item
+                {
+                    self.angle_text = fmt_angle_q(o.kind.angle().unwrap_or(0.0));
                 }
             }
             Tool::Measure => {
@@ -865,10 +865,10 @@ fn draw_qsphere(ui: &mut egui::Ui, app: &mut App, size: egui::Vec2) {
                     format!("|{b}>")
                 };
             }
-            if app.show_phase {
-                if let Some(z) = t.amp {
-                    s = format!("{s} {}", fmt_angle(z.arg()));
-                }
+            if app.show_phase
+                && let Some(z) = t.amp
+            {
+                s = format!("{s} {}", fmt_angle(z.arg()));
             }
             p.text(
                 pos + vec2(0.0, -rad - 7.0),
@@ -1260,8 +1260,8 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label(tr("Unghi (rad):"));
                     let r = ui.add(egui::TextEdit::singleline(&mut self.angle_text).desired_width(90.0));
-                    if r.changed() {
-                        if let (Some(i), Some(a)) = (self.selected, parse_angle(&self.angle_text)) {
+                    if r.changed()
+                        && let (Some(i), Some(a)) = (self.selected, parse_angle(&self.angle_text)) {
                             if !self.sel_dirty {
                                 self.undo.push(self.doc.clone());
                                 self.redo.clear();
@@ -1272,7 +1272,6 @@ impl App {
                             }
                             self.changed(ctx);
                         }
-                    }
                 });
                 ui.horizontal_wrapped(|ui| {
                     for (l, v) in [("π/4", "pi/4"), ("π/3", "pi/3"), ("π/2", "pi/2"), ("π", "pi"), ("−π/2", "-pi/2")] {
@@ -1421,13 +1420,14 @@ impl App {
                                         tr("Rezultate măsurare"),
                                     );
                                 });
-                            if let Some(a) = &self.analysis {
-                                if !a.top_exact && self.bl == BottomLeft::Probs {
-                                    ui.small(trf(
-                                        "eșantion din {} rulări",
-                                        &[&a.samples_used.to_string()],
-                                    ));
-                                }
+                            if let Some(a) = &self.analysis
+                                && !a.top_exact
+                                && self.bl == BottomLeft::Probs
+                            {
+                                ui.small(trf(
+                                    "eșantion din {} rulări",
+                                    &[&a.samples_used.to_string()],
+                                ));
                             }
                             if self.run_busy {
                                 ui.spinner();
@@ -1736,21 +1736,21 @@ impl App {
                             FontId::monospace(12.0),
                             Color32::from_gray(190),
                         );
-                        if let Some(a) = &self.analysis {
-                            if a.n == n {
-                                draw_dial(&p, pos2(rx, y), a.p_one.get(q).copied().unwrap_or(0.0));
-                            }
+                        if let Some(a) = &self.analysis
+                            && a.n == n
+                        {
+                            draw_dial(&p, pos2(rx, y), a.p_one.get(q).copied().unwrap_or(0.0));
                         }
                     }
-                    if resp.clicked() {
-                        if let Some(pp) = resp.interact_pointer_pos() {
-                            let rel = pp - origin;
-                            if rel.x >= LABEL_W {
-                                let c = ((rel.x - LABEL_W) / CELL) as usize;
-                                let q = (rel.y / CELL) as usize;
-                                if q < n && c < cols {
-                                    clicked = Some((q, c));
-                                }
+                    if resp.clicked()
+                        && let Some(pp) = resp.interact_pointer_pos()
+                    {
+                        let rel = pp - origin;
+                        if rel.x >= LABEL_W {
+                            let c = ((rel.x - LABEL_W) / CELL) as usize;
+                            let q = (rel.y / CELL) as usize;
+                            if q < n && c < cols {
+                                clicked = Some((q, c));
                             }
                         }
                     }
@@ -1759,7 +1759,7 @@ impl App {
                 egui::Tooltip::always_open(
                     ctx.clone(),
                     ui.layer_id(),
-                    egui::Id::new("insp"),
+                    egui::Id::unique("insp"),
                     egui::PopupAnchor::Pointer,
                 )
                 .show(|ui| {
@@ -1835,7 +1835,10 @@ mod tests {
             events,
             ..Default::default()
         };
-        let _ = ctx.run_ui(input, |ui| app.draw(ui));
+        let mut out = ctx.run_ui(input, |ui| app.draw(ui));
+        // epaint 0.37: TexturesDelta nealiniat panică la drop; harness-ul nu
+        // randează, deci îl golim explicit.
+        out.textures_delta.clear();
     }
 
     #[test]
@@ -1873,9 +1876,15 @@ mod tests {
         }
         app.load_qasm(&ctx, &q);
         assert_eq!(app.doc.n, 1000);
-        for _ in 0..80 {
+        // așteaptă analiza GHZ (în debug durează; fără ea ar rămâne rezultatul vechi, Bell extins)
+        let t0 = std::time::Instant::now();
+        loop {
             frame(&mut app, &ctx, vec![]);
             std::thread::sleep(std::time::Duration::from_millis(25));
+            if !app.busy && !app.an_running {
+                break;
+            }
+            assert!(t0.elapsed().as_secs() < 120, "analiza GHZ nu s-a încheiat");
         }
         let a = app.analysis.as_ref().unwrap();
         assert!(

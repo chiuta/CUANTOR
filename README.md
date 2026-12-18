@@ -80,9 +80,9 @@ Explained like you are 10, with a tiny summary for a 5-year-old after every chap
 
 Checked locally on 2026-12-18 with Rust 1.97.0 (stable):
 
-- `cargo fmt --all --check` — ok (after `cargo fmt`)
-- `cargo clippy -j1 -- -D warnings` — FAILED: 2 errors in `cuantor-core` (`clippy::precedence` at `state.rs:74`, `clippy::collapsible_else_if` at `analysis.rs:79`); not yet fixed, so the remaining crates were not linted
-- `cargo test -j1` — FAILED: `cuantor-core` test `adversarial::bomb_exponential_gate_expansion` (took 11.7 s, over its time limit; possibly sensitive to the 2-CPU machine) and 3 `cuantor-gui` tests (`app_renders_in_every_language`, `adversarial_ui_inputs_never_panic`, `renders_and_scales_without_panics`: epaint 0.37.0 panics with "Dropped TexturesDelta with 1 unapplied deltas"); all other suites pass. Not yet fixed.
+- `cargo fmt --all --check` — ok
+- `cargo clippy --workspace --all-targets -- -D warnings` — ok, 0 warnings (fixed: `precedence` in `state.rs`, `collapsible_if`/`collapsible_else_if` in `analysis.rs` and `cuantor-ibm`, `sort_by_key`, needless range loop and an unused import in tests, deprecated `egui::Id::new` → `Id::unique`)
+- `cargo test --workspace` — ok: core 20 adversarial + 20 engine, gui 8, ibm 11, all passing, 0 failures. `bomb_exponential_gate_expansion` is not a regression: expansion work is capped (`MAX_EXPANSION_WORK`) and the test takes about 1.5 s in release but about 15 s in debug, so its limit is now 10 s in release and 60 s in debug. The GUI tests no longer panic with epaint 0.37 (`TexturesDelta` is cleared in the test harness), and the 1000-qubit GHZ test now waits for the analysis to finish instead of reading a stale result.
 - `cargo audit` — not run (tool not installed in the build environment); Dependabot watches Cargo and GitHub Actions dependencies weekly.
 
 Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).

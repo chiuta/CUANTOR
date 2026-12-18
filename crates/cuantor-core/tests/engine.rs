@@ -236,7 +236,6 @@ fn rng_uniformity() {
 }
 
 // ---------- motoare pentru scară mare ----------
-use cuantor_core::machine::Machine as _;
 
 fn big_ghz(n: usize) -> Program {
     let mut p = Program::new(n);

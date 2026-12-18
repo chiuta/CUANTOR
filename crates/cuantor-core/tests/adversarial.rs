@@ -148,7 +148,10 @@ fn bomb_exponential_gate_expansion() {
         s.push_str(&format!("gate g{i} a {{ g{} a; g{} a; }}\n", i - 1, i - 1));
     }
     s.push_str("g39 q[0];\n");
-    within(10, || {
+    // Munca e plafonată (MAX_EXPANSION_WORK); în profilul debug rulează ~10x mai lent
+    // (≈15 s vs ≈1,5 s în release), deci pragul depinde de profil.
+    let limit = if cfg!(debug_assertions) { 60 } else { 10 };
+    within(limit, || {
         let r =
             std::panic::catch_unwind(|| qasm::parse(&s)).expect("panic la expansiune exponențială");
         assert!(r.is_err(), "2^39 porți trebuie refuzate");
@@ -347,9 +350,9 @@ fn sampling_matches_distribution_chi_square() {
     let ex = dist(&p.with_measure_all(), Backend::StateVector, 3);
     let mut chi = 0.0;
     let mut dof = 0;
-    for i in 0..8 {
+    for (i, &pi) in ex.iter().enumerate().take(8) {
         let obs = c.freq(i as u64) * shots as f64;
-        let e = ex[i] * shots as f64;
+        let e = pi * shots as f64;
         if e > 5.0 {
             chi += (obs - e).powi(2) / e;
             dof += 1;
