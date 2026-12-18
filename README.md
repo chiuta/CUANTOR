@@ -93,3 +93,7 @@ Licensed under the Apache License 2.0 (see the LICENSE file).
 
 ---
 Built with Claude. Simulation only: no quantum advantage is claimed.
+
+## Audit dependențe (cargo audit, 2026-12-18)
+
+`cargo update`: rezolvate serde_json (RUSTSEC-2026-0649/0650/0659) și url (RUSTSEC-2026-0592). `cargo audit`: 0 vulnerabilități; `cargo check` trece.
