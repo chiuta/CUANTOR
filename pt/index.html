@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I7FZ8VNMWsZDiB0w8h9IibhLlvvVJhJ4Fexr4bf2VFk='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CUANTOR — Um simulador de computador quântico para o seu ambiente de trabalho: d</title>
 <meta name="description" content="Um simulador de computador quântico para o seu ambiente de trabalho: de 5 a 1000 qubits, com uma interface ao estilo do IBM Quantum Composer.">
 <link rel="alternate" hreflang="ro" href="../ro/"><link rel="alternate" hreflang="en" href="../en/"><link rel="alternate" hreflang="fr" href="../fr/"><link rel="alternate" hreflang="de" href="../de/"><link rel="alternate" hreflang="es" href="../es/"><link rel="alternate" hreflang="it" href="../it/"><link rel="alternate" hreflang="pt" href="../pt/"><link rel="alternate" hreflang="hu" href="../hu/"><link rel="alternate" hreflang="x-default" href="../en/">
@@ -11,6 +11,7 @@ a{color:var(--acc)}
 header{position:sticky;top:0;background:rgba(22,22,29,.92);backdrop-filter:blur(8px);border-bottom:1px solid #2c2c3a;z-index:5}
 .bar{max-width:1040px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .logo{font-weight:700;letter-spacing:.08em;color:var(--acc);text-decoration:none}
+nav{display:flex;flex-wrap:wrap}
 nav a{color:var(--mute);text-decoration:none;margin-right:14px;font-size:15px}nav a:hover{color:var(--ink)}
 .langs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .langs a{font-size:13px;padding:2px 8px;border:1px solid #33334a;border-radius:12px;color:var(--mute);text-decoration:none}
@@ -22,7 +23,7 @@ h1{font-size:56px;line-height:1.05;margin:0 0 12px;letter-spacing:.04em}
 .lead{font-size:20px;color:#cfd3ea;margin:0 0 14px}.honest{color:var(--mute);margin:0 0 22px}
 .btn.alt{background:transparent;border:1px solid var(--pur);color:var(--ink)}
 .btn{display:inline-block;background:var(--pur);color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600}
-h2,h3{scroll-margin-top:120px}
+h2,h3{scroll-margin-top:120px;overflow-wrap:anywhere}
 main{scroll-margin-top:120px}
 h2{font-size:28px;margin:56px 0 14px;border-bottom:1px solid #2c2c3a;padding-bottom:8px}
 ul{padding-left:20px}li{margin:8px 0}
@@ -58,7 +59,7 @@ svg{width:100%;height:auto;background:var(--panel);border:1px solid #2c2c3a;bord
 </svg></section>
 <h2 id="features">O que faz</h2><ul><li>Um quadro de desenho como o Composer da IBM: escolhes blocos coloridos (portas), pões-nos em linhas (qubits) e barras e uma bola mostram o que acontece. Um painel de texto escreve em direto o mesmo circuito em OpenQASM e Qiskit.</li><li>Três calculadoras lá dentro: uma que se lembra de todos os números (até 28 qubits), uma rapidíssima para portas simples (até 4096 qubits) e outra para circuitos com poucos ramos.</li><li>Pode decidir pelo caminho (medição, reset, if). Podes inventar portas, juntar erros de faz de conta (ruído) e repetir qualquer resultado com uma semente (seed).</li><li>Lê ficheiros OpenQASM 2.0 e 3.0 e guarda OpenQASM 3.0 ou Qiskit.</li><li>Fala com a IBM Quantum: abre o circuito no IBM Composer ou envia-o para uma máquina IBM real com a chave da tua conta.</li><li>Fala 8 idiomas: romeno, inglês, francês, alemão, espanhol, italiano, português, húngaro.</li><li>Funciona em Windows, macOS e Linux. Lá dentro há um só projeto Rust com quatro partes: núcleo, janela, linha de comandos e ligação à IBM.</li></ul><p class="eli5"><b>ELI5 — numa frase:</b> Blocos coloridos, três calculadoras, 8 idiomas, funciona em qualquer computador.</p>
 <h2 id="limits">Limites físicos</h2><p>Cada qubit a mais duplica o trabalho, como um caderno em que cada qubit novo duplica as páginas. 24 qubits precisam de cerca de 256 MiB, 28 qubits de cerca de 4 GiB. Daí em diante só funcionam padrões simples. Um grupo de 1000 qubits todos de acordo (GHZ) corre num instante; um circuito qualquer de 1000 qubits é impossível para qualquer computador normal.</p><p class="eli5"><b>ELI5 — numa frase:</b> Mais qubits, muito mais trabalho. Padrões simples podem ser enormes, os baralhados não.</p>
-<h2 id="start">Início rápido</h2><p>O mais fácil: descarrega o programa (ver Descarga) e faz duplo clique em cuantor-gui. Para o compilar tu próprio com um Rust recente:</p><pre>git clone &lt;repo-url&gt; cuantor &amp;&amp; cd cuantor
+<h2 id="start">Início rápido</h2><p>O mais fácil: descarrega o programa (ver Descarga) e faz duplo clique em cuantor-gui. Para o compilar tu próprio com um Rust recente:</p><pre tabindex="0">git clone &lt;repo-url&gt; cuantor &amp;&amp; cd cuantor
 cargo run --release -p cuantor-gui
 cargo run --release -p cuantor-cli -- example Bell
 cargo run --release -p cuantor-cli -- ghz 1000 --shots 8
@@ -67,18 +68,17 @@ cargo test --workspace --release</pre><p class="eli5"><b>ELI5 — numa frase:</b
 <h2 id="quality">Qualidade e auditoria</h2><p>Antes da versão 0.2.1 tentámos por todos os meios estragar o programa: 59 testes automáticos, dados disparatados, circuitos feitos para comer toda a memória, ângulos impossíveis, as três calculadoras comparadas entre si e respostas falsas da IBM que mentem. Encontrámos e corrigimos 7 erros (ver o registo de alterações).</p><p class="eli5"><b>ELI5 — numa frase:</b> Tentámos estragá-lo, encontrámos 7 erros e corrigimo-los.</p>
 <h3>Registo de alterações — 0.2.1</h3><p><b>Adicionado</b></p><ul><li>Interface em 8 idiomas (GUI com seletor de idioma, ajuda e erros da CLI).</li><li>Bateria de testes adversariais: fuzzing do analisador, bombas de recursos, verificações cruzadas entre motores, estatística, respostas REST hostis.</li><li>Integração com o IBM Quantum: transpilador para portas nativas com encaminhamento, cliente REST Runtime, exportação para o Composer.</li><li>Site de apresentação e documentação em 8 idiomas.</li></ul><p><b>Corrigido</b></p><ul><li>A expansão exponencial de portas definidas pelo utilizador podia reservar gigabytes e abortar o processo; a expansão passou a ser limitada.</li><li>Expressões muito aninhadas provocavam um estouro da pilha e abortavam o processo; a profundidade está limitada a 128.</li><li>Os resultados da amostragem dependiam do número de threads; passam a depender apenas da semente.</li><li>A GUI iniciava um número ilimitado de threads de análise com edições rápidas (memória esgotada com 4096 qubits); agora há um thread de trabalho e um pedido em fila.</li><li>Probabilidades de ruído inválidas (acima de 1, negativas, NaN) eram aceites em silêncio; agora são rejeitadas.</li><li>A CLI ignorava em silêncio opções numéricas inválidas como --shots abc e motores desconhecidos; agora são erros.</li><li>Vários símbolos faltavam no tipo de letra predefinido e surgiam como quadrados vazios; foram substituídos por etiquetas de texto.</li></ul>
 <h2 id="download">Transferência</h2><p>Os programas para Windows, macOS (chip Apple e Intel) e Linux vão anexados a cada versão. Escolhe o teu abaixo.</p>
-<p><a class="btn dl" id="rel" href="https://github.com/chiuta/CUANTOR/releases/latest">Última versão <span id="relver"></span></a></p>
-<div class="dlgrid"><a class="asset" data-k="windows" href="https://github.com/chiuta/CUANTOR/releases/latest">Windows · .zip<small>Versão <span class="v"></span></small></a><a class="asset" data-k="macos-arm64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Apple · .tar.gz<small>Versão <span class="v"></span></small></a><a class="asset" data-k="macos-x86_64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Intel · .tar.gz<small>Versão <span class="v"></span></small></a><a class="asset" data-k="linux" href="https://github.com/chiuta/CUANTOR/releases/latest">Linux · .tar.gz<small>Versão <span class="v"></span></small></a></div>
+<p><a class="btn dl" id="rel" href="https://github.com/chiuta/CUANTOR/releases/latest">Última versão</a></p>
+<div class="dlgrid"><a class="asset" data-k="windows" href="https://github.com/chiuta/CUANTOR/releases/latest">Windows · .zip<small>Versão <span class="v">0.2.1</span></small></a><a class="asset" data-k="macos-arm64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Apple · .tar.gz<small>Versão <span class="v">0.2.1</span></small></a><a class="asset" data-k="macos-x86_64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Intel · .tar.gz<small>Versão <span class="v">0.2.1</span></small></a><a class="asset" data-k="linux" href="https://github.com/chiuta/CUANTOR/releases/latest">Linux · .tar.gz<small>Versão <span class="v">0.2.1</span></small></a></div>
 <h3 id="guide">Guia de utilização (PDF)</h3><p>Explicado como para uma criança de 10 anos, com um mini resumo para uma de 5 anos depois de cada capítulo. O mesmo guia em 8 idiomas.</p>
 <p><a class="btn" href="../guide/CUANTOR-guide.pt.pdf">Descarregar o guia (PDF)</a></p>
-<p class="glist">Todos os idiomas: <a href="../guide/CUANTOR-guide.ro.pdf">Română</a><a href="../guide/CUANTOR-guide.en.pdf">English</a><a href="../guide/CUANTOR-guide.fr.pdf">Français</a><a href="../guide/CUANTOR-guide.de.pdf">Deutsch</a><a href="../guide/CUANTOR-guide.es.pdf">Español</a><a href="../guide/CUANTOR-guide.it.pdf">Italiano</a><a href="../guide/CUANTOR-guide.pt.pdf">Português</a><a href="../guide/CUANTOR-guide.hu.pdf">Magyar</a></p><p class="eli5"><b>ELI5 — numa frase:</b> Escolhe o teu computador, descarrega, pronto. O guia é um PDF.</p>
+<p class="glist">Todos os idiomas: <a href="../guide/CUANTOR-guide.ro.pdf">Română</a> <a href="../guide/CUANTOR-guide.en.pdf">English</a> <a href="../guide/CUANTOR-guide.fr.pdf">Français</a> <a href="../guide/CUANTOR-guide.de.pdf">Deutsch</a> <a href="../guide/CUANTOR-guide.es.pdf">Español</a> <a href="../guide/CUANTOR-guide.it.pdf">Italiano</a> <a href="../guide/CUANTOR-guide.pt.pdf">Português</a> <a href="../guide/CUANTOR-guide.hu.pdf">Magyar</a></p><p class="eli5"><b>ELI5 — numa frase:</b> Escolhe o teu computador, descarrega, pronto. O guia é um PDF.</p>
 <h2>Licença</h2><p>Licenciado sob a Apache License 2.0 (veja o arquivo LICENSE).</p>
 </main><footer>Criado com Claude. Apenas simulação: não se reivindica qualquer vantagem quântica.</footer>
 <script>
-(function(){try{fetch('https://api.github.com/repos/chiuta/CUANTOR/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
-if(!j||!j.assets)return;var v=(j.tag_name||'').replace(/^v/,'');
-var rv=document.getElementById('relver');if(rv)rv.textContent=v;
-document.querySelectorAll('a.asset').forEach(function(a){var k=a.getAttribute('data-k');
-for(var i=0;i<j.assets.length;i++){var n=j.assets[i].name;if(n.indexOf(k)>=0&&!/\.sha256$/.test(n)){a.href=j.assets[i].browser_download_url;a.querySelector('.v').textContent=v;break}}});
-}).catch(function(){})}catch(e){}})();
+// Contactăm api.github.com numai la clic pe un fișier de descărcare, nu la încărcarea paginii.
+document.querySelectorAll('a.asset').forEach(function(a){a.addEventListener('click',function(ev){
+if(!window.fetch||ev.ctrlKey||ev.metaKey||ev.shiftKey)return;ev.preventDefault();var k=a.getAttribute('data-k'),go=function(u){location.href=u||a.href};
+fetch('https://api.github.com/repos/chiuta/CUANTOR/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
+var u;((j&&j.assets)||[]).forEach(function(x){if(!u&&x.name.indexOf(k)>=0&&!/\.sha256$/.test(x.name))u=x.browser_download_url});go(u)}).catch(function(){go()})})});
 </script></body></html>
