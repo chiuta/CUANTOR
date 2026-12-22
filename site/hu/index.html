@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="hu"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I7FZ8VNMWsZDiB0w8h9IibhLlvvVJhJ4Fexr4bf2VFk='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CUANTOR — Kvantumszámítógép-szimulátor az asztali gépedre: 5-től 1000 qubitig, I</title>
 <meta name="description" content="Kvantumszámítógép-szimulátor az asztali gépedre: 5-től 1000 qubitig, IBM Quantum Composer stílusú felülettel.">
 <link rel="alternate" hreflang="ro" href="../ro/"><link rel="alternate" hreflang="en" href="../en/"><link rel="alternate" hreflang="fr" href="../fr/"><link rel="alternate" hreflang="de" href="../de/"><link rel="alternate" hreflang="es" href="../es/"><link rel="alternate" hreflang="it" href="../it/"><link rel="alternate" hreflang="pt" href="../pt/"><link rel="alternate" hreflang="hu" href="../hu/"><link rel="alternate" hreflang="x-default" href="../en/">
@@ -11,6 +11,7 @@ a{color:var(--acc)}
 header{position:sticky;top:0;background:rgba(22,22,29,.92);backdrop-filter:blur(8px);border-bottom:1px solid #2c2c3a;z-index:5}
 .bar{max-width:1040px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .logo{font-weight:700;letter-spacing:.08em;color:var(--acc);text-decoration:none}
+nav{display:flex;flex-wrap:wrap}
 nav a{color:var(--mute);text-decoration:none;margin-right:14px;font-size:15px}nav a:hover{color:var(--ink)}
 .langs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .langs a{font-size:13px;padding:2px 8px;border:1px solid #33334a;border-radius:12px;color:var(--mute);text-decoration:none}
@@ -22,7 +23,7 @@ h1{font-size:56px;line-height:1.05;margin:0 0 12px;letter-spacing:.04em}
 .lead{font-size:20px;color:#cfd3ea;margin:0 0 14px}.honest{color:var(--mute);margin:0 0 22px}
 .btn.alt{background:transparent;border:1px solid var(--pur);color:var(--ink)}
 .btn{display:inline-block;background:var(--pur);color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600}
-h2,h3{scroll-margin-top:120px}
+h2,h3{scroll-margin-top:120px;overflow-wrap:anywhere}
 main{scroll-margin-top:120px}
 h2{font-size:28px;margin:56px 0 14px;border-bottom:1px solid #2c2c3a;padding-bottom:8px}
 ul{padding-left:20px}li{margin:8px 0}
@@ -58,7 +59,7 @@ svg{width:100%;height:auto;background:var(--panel);border:1px solid #2c2c3a;bord
 </svg></section>
 <h2 id="features">Mit tud</h2><ul><li>Rajztábla, mint az IBM Composere: színes építőkockákat (kapukat) választasz, vonalakra (qubitekre) teszed őket, és oszlopok meg egy golyó mutatja, mi történik. Egy szövegpanel élőben leírja ugyanazt az áramkört OpenQASM-ben és Qiskitben.</li><li>Három számoló van benne: az egyik minden számot megjegyez (28 qubitig), egy villámgyors az egyszerű kapukhoz (4096 qubitig), a harmadik a kevés ágú áramkörökhöz való.</li><li>Menet közben is dönthet (mérés, reset, if). Kitalálhatsz saját kapukat, adhatsz hozzá színlelt hibákat (zajt), és bármelyik eredményt megismételheted egy seed-del.</li><li>OpenQASM 2.0 és 3.0 fájlokat olvas, OpenQASM 3.0-t vagy Qiskitet ment.</li><li>Beszél az IBM Quantummal: nyisd meg az áramkört az IBM Composerben, vagy küldd el egy valódi IBM-gépre a fiókod kulcsával.</li><li>8 nyelven beszél: román, angol, francia, német, spanyol, olasz, portugál, magyar.</li><li>Fut Windowson, macOS-en és Linuxon. Belül egyetlen Rust-projekt van négy résszel: mag, ablak, parancssor és IBM-kapcsolat.</li></ul><p class="eli5"><b>ELI5 — egy szuszra:</b> Színes kockák, három számoló, 8 nyelv, minden számítógépen fut.</p>
 <h2 id="limits">Fizikai korlátok</h2><p>Minden további qubit megduplázza a munkát, mint egy füzet, ahol minden új qubit duplájára növeli az oldalakat. 24 qubithez kb. 256 MiB kell, 28-hoz kb. 4 GiB. Utána már csak egyszerű minták működnek. Egy 1000 qubites csoport, amelyben mind egyetért (GHZ), azonnal lefut; egy tetszőleges 1000 qubites áramkör bármelyik hétköznapi számítógépnek lehetetlen.</p><p class="eli5"><b>ELI5 — egy szuszra:</b> Több qubit sokkal több munka. Az egyszerű minták lehetnek óriásiak, a kusza nem.</p>
-<h2 id="start">Gyors kezdés</h2><p>A legegyszerűbb: töltsd le a programot (lásd Letöltés), és kattints duplán a cuantor-gui-ra. Ha magad fordítanád, egy friss Rusttal:</p><pre>git clone &lt;repo-url&gt; cuantor &amp;&amp; cd cuantor
+<h2 id="start">Gyors kezdés</h2><p>A legegyszerűbb: töltsd le a programot (lásd Letöltés), és kattints duplán a cuantor-gui-ra. Ha magad fordítanád, egy friss Rusttal:</p><pre tabindex="0">git clone &lt;repo-url&gt; cuantor &amp;&amp; cd cuantor
 cargo run --release -p cuantor-gui
 cargo run --release -p cuantor-cli -- example Bell
 cargo run --release -p cuantor-cli -- ghz 1000 --shots 8
@@ -67,18 +68,17 @@ cargo test --workspace --release</pre><p class="eli5"><b>ELI5 — egy szuszra:</
 <h2 id="quality">Minőség és audit</h2><p>A(z) 0.2.1 verzió előtt mindent megtettünk, hogy elrontsuk a programot: 59 automatikus teszt, értelmetlen adatok, a teljes memóriát felfaló áramkörök, lehetetlen szögek, a három számoló összevetése egymással, és hazudó, hamis IBM-válaszok. 7 hibát találtunk és javítottunk ki (lásd a változásnaplót).</p><p class="eli5"><b>ELI5 — egy szuszra:</b> Mindent megtettünk, hogy elrontsuk, 7 hibát találtunk, és kijavítottuk őket.</p>
 <h3>Változásnapló — 0.2.1</h3><p><b>Hozzáadva</b></p><ul><li>8 nyelvű felület (grafikus felület nyelvválasztóval, CLI súgó és hibaüzenetek).</li><li>Ellenséges tesztcsomag: elemző-fuzzolás, erőforrás-bombák, motorok közti ellenőrzések, statisztika, ellenséges REST-válaszok.</li><li>IBM Quantum integráció: transzpiler natív kapukra útválasztással, Runtime REST kliens, Composer export.</li><li>Bemutatkozó weboldal és dokumentáció 8 nyelven.</li></ul><p><b>Javítva</b></p><ul><li>A felhasználói kapuk exponenciális kibontása gigabájtokat foglalhatott le, és leállíthatta a folyamatot; a kibontás most korlátozott.</li><li>A mélyen egymásba ágyazott kifejezések veremtúlcsordulást okoztak és leállították a folyamatot; a mélység 128-ra korlátozott.</li><li>A mintavétel eredménye függött a szálak számától; mostantól csak a magértéktől függ.</li><li>A grafikus felület gyors szerkesztéskor korlátlan számú elemző szálat indított (4096 qubitnél elfogyott a memória); most egy munkaszál és egy sorban álló kérés van.</li><li>Az érvénytelen zajvalószínűségeket (1 felett, negatív, NaN) csendben elfogadta; most elutasítja.</li><li>A CLI csendben figyelmen kívül hagyta az érvénytelen számopciókat, például a --shots abc értéket, és az ismeretlen motorokat; ezek most hibák.</li><li>Több szimbólum hiányzott az alapértelmezett betűtípusból, és üres négyzetként jelent meg; szöveges címkékre cseréltük őket.</li></ul>
 <h2 id="download">Letöltés</h2><p>A Windowsra, macOS-re (Apple-chip és Intel) és Linuxra készült programok minden kiadáshoz csatolva vannak. Válaszd ki lent a tiédet.</p>
-<p><a class="btn dl" id="rel" href="https://github.com/chiuta/CUANTOR/releases/latest">Legújabb kiadás <span id="relver"></span></a></p>
-<div class="dlgrid"><a class="asset" data-k="windows" href="https://github.com/chiuta/CUANTOR/releases/latest">Windows · .zip<small>Verzió <span class="v"></span></small></a><a class="asset" data-k="macos-arm64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Apple · .tar.gz<small>Verzió <span class="v"></span></small></a><a class="asset" data-k="macos-x86_64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Intel · .tar.gz<small>Verzió <span class="v"></span></small></a><a class="asset" data-k="linux" href="https://github.com/chiuta/CUANTOR/releases/latest">Linux · .tar.gz<small>Verzió <span class="v"></span></small></a></div>
+<p><a class="btn dl" id="rel" href="https://github.com/chiuta/CUANTOR/releases/latest">Legújabb kiadás</a></p>
+<div class="dlgrid"><a class="asset" data-k="windows" href="https://github.com/chiuta/CUANTOR/releases/latest">Windows · .zip<small>Verzió <span class="v">0.2.1</span></small></a><a class="asset" data-k="macos-arm64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Apple · .tar.gz<small>Verzió <span class="v">0.2.1</span></small></a><a class="asset" data-k="macos-x86_64" href="https://github.com/chiuta/CUANTOR/releases/latest">macOS · Intel · .tar.gz<small>Verzió <span class="v">0.2.1</span></small></a><a class="asset" data-k="linux" href="https://github.com/chiuta/CUANTOR/releases/latest">Linux · .tar.gz<small>Verzió <span class="v">0.2.1</span></small></a></div>
 <h3 id="guide">Felhasználói útmutató (PDF)</h3><p>Úgy elmagyarázva, mintha 10 évesnek szólna, minden fejezet végén egy 5 éves szintű mini-összefoglalóval. Ugyanaz az útmutató 8 nyelven.</p>
 <p><a class="btn" href="../guide/CUANTOR-guide.hu.pdf">Útmutató letöltése (PDF)</a></p>
-<p class="glist">Minden nyelv: <a href="../guide/CUANTOR-guide.ro.pdf">Română</a><a href="../guide/CUANTOR-guide.en.pdf">English</a><a href="../guide/CUANTOR-guide.fr.pdf">Français</a><a href="../guide/CUANTOR-guide.de.pdf">Deutsch</a><a href="../guide/CUANTOR-guide.es.pdf">Español</a><a href="../guide/CUANTOR-guide.it.pdf">Italiano</a><a href="../guide/CUANTOR-guide.pt.pdf">Português</a><a href="../guide/CUANTOR-guide.hu.pdf">Magyar</a></p><p class="eli5"><b>ELI5 — egy szuszra:</b> Válaszd ki a géped, töltsd le, kész. Az útmutató PDF.</p>
+<p class="glist">Minden nyelv: <a href="../guide/CUANTOR-guide.ro.pdf">Română</a> <a href="../guide/CUANTOR-guide.en.pdf">English</a> <a href="../guide/CUANTOR-guide.fr.pdf">Français</a> <a href="../guide/CUANTOR-guide.de.pdf">Deutsch</a> <a href="../guide/CUANTOR-guide.es.pdf">Español</a> <a href="../guide/CUANTOR-guide.it.pdf">Italiano</a> <a href="../guide/CUANTOR-guide.pt.pdf">Português</a> <a href="../guide/CUANTOR-guide.hu.pdf">Magyar</a></p><p class="eli5"><b>ELI5 — egy szuszra:</b> Válaszd ki a géped, töltsd le, kész. Az útmutató PDF.</p>
 <h2>Licenc</h2><p>Apache License 2.0 alatt licencelve (lásd a LICENSE fájlt).</p>
 </main><footer>Claude segítségével készült. Csak szimuláció: kvantumelőnyt nem állít.</footer>
 <script>
-(function(){try{fetch('https://api.github.com/repos/chiuta/CUANTOR/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
-if(!j||!j.assets)return;var v=(j.tag_name||'').replace(/^v/,'');
-var rv=document.getElementById('relver');if(rv)rv.textContent=v;
-document.querySelectorAll('a.asset').forEach(function(a){var k=a.getAttribute('data-k');
-for(var i=0;i<j.assets.length;i++){var n=j.assets[i].name;if(n.indexOf(k)>=0&&!/\.sha256$/.test(n)){a.href=j.assets[i].browser_download_url;a.querySelector('.v').textContent=v;break}}});
-}).catch(function(){})}catch(e){}})();
+// Contactăm api.github.com numai la clic pe un fișier de descărcare, nu la încărcarea paginii.
+document.querySelectorAll('a.asset').forEach(function(a){a.addEventListener('click',function(ev){
+if(!window.fetch||ev.ctrlKey||ev.metaKey||ev.shiftKey)return;ev.preventDefault();var k=a.getAttribute('data-k'),go=function(u){location.href=u||a.href};
+fetch('https://api.github.com/repos/chiuta/CUANTOR/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
+var u;((j&&j.assets)||[]).forEach(function(x){if(!u&&x.name.indexOf(k)>=0&&!/\.sha256$/.test(x.name))u=x.browser_download_url});go(u)}).catch(function(){go()})})});
 </script></body></html>

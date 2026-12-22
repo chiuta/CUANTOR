@@ -5,6 +5,9 @@
 Rulare:  python3 tools/gen_docs.py [numar_teste]
 Rezultat: README.md (EN), docs/README.<lang>.md, docs/CHANGELOG.<lang>.md, CHANGELOG.md (EN), site/**
 """
+import base64
+import hashlib
+import re
 import html
 import os
 import sys
@@ -503,6 +506,7 @@ a{color:var(--acc)}
 header{position:sticky;top:0;background:rgba(22,22,29,.92);backdrop-filter:blur(8px);border-bottom:1px solid #2c2c3a;z-index:5}
 .bar{max-width:1040px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .logo{font-weight:700;letter-spacing:.08em;color:var(--acc);text-decoration:none}
+nav{display:flex;flex-wrap:wrap}
 nav a{color:var(--mute);text-decoration:none;margin-right:14px;font-size:15px}nav a:hover{color:var(--ink)}
 .langs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .langs a{font-size:13px;padding:2px 8px;border:1px solid #33334a;border-radius:12px;color:var(--mute);text-decoration:none}
@@ -514,7 +518,7 @@ h1{font-size:56px;line-height:1.05;margin:0 0 12px;letter-spacing:.04em}
 .lead{font-size:20px;color:#cfd3ea;margin:0 0 14px}.honest{color:var(--mute);margin:0 0 22px}
 .btn.alt{background:transparent;border:1px solid var(--pur);color:var(--ink)}
 .btn{display:inline-block;background:var(--pur);color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600}
-h2,h3{scroll-margin-top:120px}
+h2,h3{scroll-margin-top:120px;overflow-wrap:anywhere}
 main{scroll-margin-top:120px}
 h2{font-size:28px;margin:56px 0 14px;border-bottom:1px solid #2c2c3a;padding-bottom:8px}
 ul{padding-left:20px}li{margin:8px 0}
@@ -558,8 +562,8 @@ def page(l):
     alts = "".join(f'<link rel="alternate" hreflang="{x}" href="../{x}/">' for x in LANGS)
     E5 = t["eli5"]
     eli = lambda s: f'<p class="eli5"><b>{e(t["eli5_label"])}:</b> {e(s)}</p>'
-    plat = "".join(f'<a class="asset" data-k="{k}" href="{RELEASES}">{e(n)}<small>{e(t["rel_ver"])} <span class="v"></span></small></a>' for k, n in PLATFORMS)
-    guides = "".join(f'<a href="../guide/CUANTOR-guide.{x}.pdf">{NAMES[x]}</a>' for x in LANGS)
+    plat = "".join(f'<a class="asset" data-k="{k}" href="{RELEASES}">{e(n)}<small>{e(t["rel_ver"])} <span class="v">{VER}</span></small></a>' for k, n in PLATFORMS)
+    guides = " ".join(f'<a href="../guide/CUANTOR-guide.{x}.pdf">{NAMES[x]}</a>' for x in LANGS)
     return f"""<!doctype html>
 <html lang="{l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CUANTOR — {e(t['tagline'][:70])}</title>
@@ -571,12 +575,12 @@ def page(l):
 <section class="hero"><div><h1>CUANTOR</h1><p class="lead">{e(t['tagline'])}</p><p class="honest">{e(t['honest'])}</p><p class="eli5"><b>{e(t['eli5_label'])}:</b> {e(E5['hero'])}</p><a class="btn dl" href="{RELEASES}">{e(t['dl_btn'])}</a> <a class="btn alt" href="../guide/CUANTOR-guide.{l}.pdf">{e(t['guide_btn'])}</a></div>{HERO_SVG}</section>
 <h2 id="features">{e(t['h_feat'])}</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in t['feat'])}</ul>{eli(E5['features'])}
 <h2 id="limits">{e(t['h_lim'])}</h2><p>{e(t['lim'])}</p>{eli(E5['limits'])}
-<h2 id="start">{e(t['h_start'])}</h2><p>{e(t['start'])}</p><pre>{e(CODE)}</pre>{eli(E5['start'])}
+<h2 id="start">{e(t['h_start'])}</h2><p>{e(t['start'])}</p><pre tabindex="0">{e(CODE)}</pre>{eli(E5['start'])}
 <h2 id="ibm">{e(t['h_ibm'])}</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in t['ibm'])}</ul><p class="warn">{e(t['ibm_warn'])}</p>{eli(E5['ibm'])}
 <h2 id="quality">{e(t['h_q'])}</h2><p>{e(t['q'])}</p>{eli(E5['quality'])}
 <h3>{e(t['cl_title'])} — {VER}</h3><p><b>{e(t['cl_added'])}</b></p><ul>{"".join(f"<li>{e(x)}</li>" for x in t['added'])}</ul><p><b>{e(t['cl_fixed'])}</b></p><ul>{"".join(f"<li>{e(x)}</li>" for x in t['fixed'])}</ul>
 <h2 id="download">{e(t['h_dl'])}</h2><p>{e(t['dl'])}</p>
-<p><a class="btn dl" id="rel" href="{RELEASES}">{e(t['dl_btn'])} <span id="relver"></span></a></p>
+<p><a class="btn dl" id="rel" href="{RELEASES}">{e(t['dl_btn'])}</a></p>
 <div class="dlgrid">{plat}</div>
 <h3 id="guide">{e(t['guide_h'])}</h3><p>{e(t['guide_txt'])}</p>
 <p><a class="btn" href="../guide/CUANTOR-guide.{l}.pdf">{e(t['guide_btn'])}</a></p>
@@ -584,12 +588,11 @@ def page(l):
 <h2>{e(t['h_lic'])}</h2><p>{e(t['lic'])}</p>
 </main><footer>{e(t['foot'])}</footer>
 <script>
-(function(){{try{{fetch('https://api.github.com/repos/{REPO}/releases/latest',{{headers:{{Accept:'application/vnd.github+json'}}}}).then(function(r){{return r.ok?r.json():null}}).then(function(j){{
-if(!j||!j.assets)return;var v=(j.tag_name||'').replace(/^v/,'');
-var rv=document.getElementById('relver');if(rv)rv.textContent=v;
-document.querySelectorAll('a.asset').forEach(function(a){{var k=a.getAttribute('data-k');
-for(var i=0;i<j.assets.length;i++){{var n=j.assets[i].name;if(n.indexOf(k)>=0&&!/\\.sha256$/.test(n)){{a.href=j.assets[i].browser_download_url;a.querySelector('.v').textContent=v;break}}}}}});
-}}).catch(function(){{}})}}catch(e){{}}}})();
+// Contactăm api.github.com numai la clic pe un fișier de descărcare, nu la încărcarea paginii.
+document.querySelectorAll('a.asset').forEach(function(a){{a.addEventListener('click',function(ev){{
+if(!window.fetch||ev.ctrlKey||ev.metaKey||ev.shiftKey)return;ev.preventDefault();var k=a.getAttribute('data-k'),go=function(u){{location.href=u||a.href}};
+fetch('https://api.github.com/repos/{REPO}/releases/latest',{{headers:{{Accept:'application/vnd.github+json'}}}}).then(function(r){{return r.ok?r.json():null}}).then(function(j){{
+var u;((j&&j.assets)||[]).forEach(function(x){{if(!u&&x.name.indexOf(k)>=0&&!/\\.sha256$/.test(x.name))u=x.browser_download_url}});go(u)}}).catch(function(){{go()}})}})}});
 </script></body></html>
 """
 
@@ -604,6 +607,15 @@ def root_index():
 """
 
 
+def with_csp(text):
+    """CSP meta: inline scripts are allowed only by their SHA-256 hash."""
+    h = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m.encode("utf-8")).digest()).decode()
+                 for m in re.findall(r"<script>(.*?)</script>", text, re.S))
+    csp = (f"default-src 'none'; script-src {h}; style-src 'unsafe-inline'; img-src 'self' data:; "
+           "connect-src https://api.github.com; base-uri 'none'; form-action 'none'")
+    return text.replace('<meta charset="utf-8">', f'<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{csp}">', 1)
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -614,8 +626,8 @@ def main():
     for l in LANGS:
         write("README.md" if l == "en" else f"docs/README.{l}.md", md_readme(l))
         write("CHANGELOG.md" if l == "en" else f"docs/CHANGELOG.{l}.md", md_changelog(l))
-        write(f"site/{l}/index.html", page(l))
-    write("site/index.html", root_index())
+        write(f"site/{l}/index.html", with_csp(page(l)))
+    write("site/index.html", with_csp(root_index()))
     write("site/.nojekyll", "")
     print("ok", len(LANGS), "limbi, teste:", TESTS)
 
