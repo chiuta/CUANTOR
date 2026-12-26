@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.2.2
+
+### Añadido
+
+- Comprobación manual de versiones: menú Ayuda → «Buscar una nueva versión» o `cuantor update`. Solo consulta api.github.com (que ve tu dirección IP) cuando tú lo pides; no descarga ni instala nada.
+
 ## 0.2.1
 
 ### Añadido

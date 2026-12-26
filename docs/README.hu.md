@@ -61,6 +61,8 @@ A(z) 0.2.1 verzió előtt mindent megtettünk, hogy elrontsuk a programot: 59 au
 
 A Windowsra, macOS-re (Apple-chip és Intel) és Linuxra készült programok minden kiadáshoz csatolva vannak. Válaszd ki lent a tiédet.
 
+Új verzió? Használja a Súgó → „Új verzió keresése” menüpontot, vagy írja be: `cuantor update`. A CUANTOR csak ekkor kérdezi meg az api.github.com-ot (amely látja az IP-címét); semmit nem tölt le és nem telepít.
+
 **[Legújabb kiadás](https://github.com/chiuta/CUANTOR/releases/latest)**
 
 - Windows · .zip

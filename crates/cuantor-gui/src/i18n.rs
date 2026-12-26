@@ -1115,6 +1115,46 @@ pub const TABLE: &[Row] = &[
             "az if utasítások nem rajzolhatók a szerkesztőben (használja a CLI-t)",
         ],
     ),
+    (
+        "Ajutor",
+        ["Help", "Aide", "Hilfe", "Ayuda", "Aiuto", "Ajuda", "Súgó"],
+    ),
+    (
+        "Caută versiune nouă",
+        [
+            "Check for a new version",
+            "Rechercher une nouvelle version",
+            "Nach neuer Version suchen",
+            "Buscar una nueva versión",
+            "Cerca una nuova versione",
+            "Procurar nova versão",
+            "Új verzió keresése",
+        ],
+    ),
+    (
+        "Se verifică…",
+        [
+            "Checking…",
+            "Vérification…",
+            "Wird geprüft…",
+            "Comprobando…",
+            "Verifica in corso…",
+            "A verificar…",
+            "Ellenőrzés…",
+        ],
+    ),
+    (
+        "Deschide pagina lansărilor",
+        [
+            "Open the releases page",
+            "Ouvrir la page des versions",
+            "Versionsseite öffnen",
+            "Abrir la página de versiones",
+            "Apri la pagina delle versioni",
+            "Abrir a página de versões",
+            "Kiadási oldal megnyitása",
+        ],
+    ),
 ];
 
 #[cfg(test)]

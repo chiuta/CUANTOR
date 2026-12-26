@@ -14,3 +14,4 @@ path = "src/main.rs"
 [dependencies]
 cuantor-core = { path = "../cuantor-core" }
 cuantor-ibm = { path = "../cuantor-ibm" }
+cuantor-update = { path = "../cuantor-update" }

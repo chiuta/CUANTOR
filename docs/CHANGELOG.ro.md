@@ -1,5 +1,11 @@
 # Jurnal de modificări
 
+## 0.2.2
+
+### Adăugat
+
+- Verificare manuală a versiunii: meniul Ajutor → „Caută versiune nouă” sau `cuantor update`. Întreabă api.github.com (care vede adresa ta IP) numai când vrei tu; nu descarcă și nu instalează nimic.
+
 ## 0.2.1
 
 ### Adăugat

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+### Added
+
+- Manual update check: menu Help → “Check for a new version”, or `cuantor update`. It asks api.github.com (which sees your IP address) only when you choose to; it downloads and installs nothing.
+
 ## 0.2.1
 
 ### Added

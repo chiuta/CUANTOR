@@ -151,6 +151,19 @@ const HELP_LINES: &[(&str, [&str; 8])] = &[
             ".qasm mentése és az IBM Composer megnyitása",
         ],
     ),
+    (
+        "update",
+        [
+            "caută manual o versiune nouă (api.github.com vede adresa ta IP; nu descarcă nimic)",
+            "manually check for a new version (api.github.com sees your IP address; downloads nothing)",
+            "recherche manuelle d'une nouvelle version (api.github.com voit votre adresse IP ; rien n'est téléchargé)",
+            "manuell nach neuer Version suchen (api.github.com sieht Ihre IP-Adresse; lädt nichts herunter)",
+            "busca manualmente una nueva versión (api.github.com ve tu dirección IP; no descarga nada)",
+            "cerca manualmente una nuova versione (api.github.com vede il tuo indirizzo IP; non scarica nulla)",
+            "procura manualmente uma nova versão (api.github.com vê o seu endereço IP; não transfere nada)",
+            "új verzió kézi keresése (az api.github.com látja az IP-címét; semmit nem tölt le)",
+        ],
+    ),
 ];
 
 const TITLE: [&str; 8] = [
@@ -360,6 +373,7 @@ fn main() {
             run_text(&t, &a)
         }
         "ibm" => ibm(&a),
+        "update" | "check-update" => update(lang()),
         _ => {
             print!("{}", help());
             Ok(())
@@ -369,6 +383,21 @@ fn main() {
         eprintln!("{}: {e}", ERR[lang()]);
         std::process::exit(1);
     }
+}
+
+/// Singurul moment în care CUANTOR întreabă un server străin în afara IBM, și numai la cerere.
+fn update(l: usize) -> Result<(), String> {
+    use cuantor_update::{Outcome, RELEASES_PAGE, check, describe, notice};
+    let current = env!("CARGO_PKG_VERSION");
+    eprintln!("{}", notice(l));
+    let result = check(current);
+    let text = describe(&result, current, l);
+    match result {
+        Ok(Outcome::Latest) => println!("{text}"),
+        Ok(Outcome::Newer(_)) => println!("{text} {RELEASES_PAGE}"),
+        Err(_) => return Err(text),
+    }
+    Ok(())
 }
 
 fn ibm(a: &[String]) -> Result<(), String> {

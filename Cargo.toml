@@ -1,10 +1,10 @@
 # CUANTOR workspace — versiunea se citește din [workspace.package]; schimbarea ei declanșează release-ul.
 [workspace]
 resolver = "2"
-members = ["crates/cuantor-core", "crates/cuantor-cli", "crates/cuantor-gui", "crates/cuantor-ibm"]
+members = ["crates/cuantor-core", "crates/cuantor-cli", "crates/cuantor-gui", "crates/cuantor-ibm", "crates/cuantor-update"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 authors = ["Alexio <alexio@trom.tf>"]
 license = "Apache-2.0"

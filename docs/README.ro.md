@@ -61,6 +61,8 @@ cargo test --workspace --release
 
 Programe pentru Windows, macOS (cip Apple și Intel) și Linux sunt atașate fiecărei versiuni. Alege-o pe a ta mai jos.
 
+Versiune nouă? Folosește Ajutor → „Caută versiune nouă” sau scrie `cuantor update`. Numai atunci CUANTOR întreabă api.github.com (care vede adresa ta IP); nu descarcă și nu instalează nimic.
+
 **[Ultima versiune](https://github.com/chiuta/CUANTOR/releases/latest)**
 
 - Windows · .zip

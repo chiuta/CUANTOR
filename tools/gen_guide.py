@@ -5,7 +5,7 @@ import html, os, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eli_guide import G, LABELS
 
-VER = "0.2.1"
+VER = "0.2.2"
 LANGS = ["ro", "en", "fr", "de", "es", "it", "pt", "hu"]
 CSS = """
 @page{size:A4;margin:18mm 16mm}

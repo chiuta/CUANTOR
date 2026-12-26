@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.2.2
+
+### Ajouté
+
+- Vérification manuelle des mises à jour : menu Aide → « Rechercher une nouvelle version » ou `cuantor update`. api.github.com (qui voit votre adresse IP) n'est interrogé que si vous le demandez ; rien n'est téléchargé ni installé.
+
 ## 0.2.1
 
 ### Ajouté

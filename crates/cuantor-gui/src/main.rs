@@ -271,6 +271,7 @@ enum Msg {
     Shots(Result<Counts, String>),
     Hw(Result<(String, Vec<(String, usize)>), String>),
     HwStatus(String),
+    Update(Result<cuantor_update::Outcome, cuantor_update::Failure>),
 }
 
 struct App {
@@ -314,6 +315,10 @@ struct App {
     ibm_backend: String,
     ibm_busy: bool,
     ibm_out: Vec<String>,
+    // verificarea manuală de versiune (meniul Ajutor)
+    upd_open: bool,
+    upd_busy: bool,
+    upd: Option<Result<cuantor_update::Outcome, cuantor_update::Failure>>,
 }
 
 fn empty_doc(n: usize) -> Doc {
@@ -375,6 +380,9 @@ impl App {
             ibm_backend: String::new(),
             ibm_busy: false,
             ibm_out: vec![],
+            upd_open: false,
+            upd_busy: false,
+            upd: None,
         };
         app.doc.cells.push(Cell {
             item: Item::Gate(Op::single(Kind::H, 0)),
@@ -548,6 +556,10 @@ impl App {
                     }
                 }
                 Msg::HwStatus(t) => self.status = t,
+                Msg::Update(r) => {
+                    self.upd_busy = false;
+                    self.upd = Some(r);
+                }
                 Msg::Hw(r) => {
                     self.ibm_busy = false;
                     match r {
@@ -1048,6 +1060,7 @@ impl App {
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
         self.top_bar(ui, &ctx);
+        self.update_window(&ctx);
         self.palette_panel(ui, &ctx);
         self.code_panel(ui, &ctx);
         self.bottom_panels(ui);
@@ -1145,6 +1158,13 @@ impl App {
                         tr("Inspectare (matricea porții la hover)"),
                     );
                 });
+                ui.menu_button(tr("Ajutor"), |ui| {
+                    if ui.button(tr("Caută versiune nouă")).clicked() {
+                        self.check_update(ctx);
+                        ui.close();
+                    }
+                    ui.small(cuantor_update::notice(i18n::get() as usize));
+                });
                 ui.separator();
                 ui.label(tr("Qubiți:"));
                 let mut n = self.doc.n;
@@ -1226,6 +1246,51 @@ impl App {
                 }
             });
         });
+    }
+
+    /// Doar la cererea din meniu: singurul server contactat este `api.github.com`.
+    fn check_update(&mut self, ctx: &egui::Context) {
+        self.upd_open = true;
+        if self.upd_busy {
+            return;
+        }
+        self.upd_busy = true;
+        self.upd = None;
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let r = cuantor_update::check(env!("CARGO_PKG_VERSION"));
+            let _ = tx.send(Msg::Update(r));
+            ctx.request_repaint();
+        });
+    }
+
+    fn update_window(&mut self, ctx: &egui::Context) {
+        if !self.upd_open {
+            return;
+        }
+        let lang = i18n::get() as usize;
+        let mut open = true;
+        egui::Window::new(tr("Caută versiune nouă"))
+            .id(egui::Id::unique("update_check"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.label(cuantor_update::notice(lang));
+                let Some(r) = &self.upd else {
+                    ui.label(tr("Se verifică…"));
+                    return;
+                };
+                ui.strong(cuantor_update::describe(r, env!("CARGO_PKG_VERSION"), lang));
+                if matches!(r, Ok(cuantor_update::Outcome::Newer(_))) {
+                    ui.monospace(cuantor_update::RELEASES_PAGE);
+                    if ui.button(tr("Deschide pagina lansărilor")).clicked() {
+                        open_url(cuantor_update::RELEASES_PAGE);
+                    }
+                }
+            });
+        self.upd_open = open;
     }
 
     fn palette_panel(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
@@ -2020,5 +2085,29 @@ mod tests {
             frame(&mut app, &ctx, vec![]);
         }
         i18n::set(Lang::Ro);
+    }
+
+    /// Fereastra „Caută versiune nouă” cu fiecare rezultat; nu atinge rețeaua.
+    #[test]
+    fn update_window_renders_every_result() {
+        use cuantor_update::{Failure, Outcome};
+        let ctx = egui::Context::default();
+        let mut app = App::with_ctx(&ctx);
+        app.upd_open = true;
+        for r in [
+            None,
+            Some(Ok(Outcome::Latest)),
+            Some(Ok(Outcome::Newer("9.9.9".into()))),
+            Some(Err(Failure::Status(403))),
+        ] {
+            app.upd = r;
+            frame(&mut app, &ctx, vec![]);
+        }
+        assert!(app.upd_open);
+        let _ = app.tx.send(Msg::Update(Err(Failure::NoVersion)));
+        app.upd_busy = true;
+        frame(&mut app, &ctx, vec![]);
+        assert!(!app.upd_busy);
+        assert_eq!(app.upd, Some(Err(Failure::NoVersion)));
     }
 }

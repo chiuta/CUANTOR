@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.2.2
+
+### Hinzugefügt
+
+- Manuelle Suche nach neuen Versionen: Menü Hilfe → „Nach neuer Version suchen“ oder `cuantor update`. api.github.com (das Ihre IP-Adresse sieht) wird nur auf Ihren Wunsch gefragt; es wird nichts heruntergeladen oder installiert.
+
 ## 0.2.1
 
 ### Hinzugefügt

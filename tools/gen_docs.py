@@ -12,7 +12,8 @@ import html
 import os
 import sys
 
-VER = "0.2.1"
+VER = "0.2.2"
+AUDIT_VER = "0.2.1"  # versiunea trecută prin auditul descris la „Calitate”
 TESTS = sys.argv[1] if len(sys.argv) > 1 else "59"
 LANGS = ["ro", "en", "fr", "de", "es", "it", "pt", "hu"]
 NAMES = {"ro": "Română", "en": "English", "fr": "Français", "de": "Deutsch", "es": "Español", "it": "Italiano", "pt": "Português", "hu": "Magyar"}
@@ -455,7 +456,43 @@ from eli_page import P as _P
 
 for _l in LANGS:
     T[_l].update(_P[_l])
-    T[_l]["q"] = T[_l]["q"].replace("{ver}", VER).replace("{tests}", TESTS)
+    T[_l]["q"] = T[_l]["q"].replace("{ver}", AUDIT_VER).replace("{tests}", TESTS)
+
+# 0.2.2: verificarea manuală a versiunii (intrarea din jurnal și fraza din secțiunea Descărcare).
+NEW = {
+    "ro": dict(
+        added="Verificare manuală a versiunii: meniul Ajutor → „Caută versiune nouă” sau `cuantor update`. Întreabă api.github.com (care vede adresa ta IP) numai când vrei tu; nu descarcă și nu instalează nimic.",
+        upd="Versiune nouă? Folosește Ajutor → „Caută versiune nouă” sau scrie `cuantor update`. Numai atunci CUANTOR întreabă api.github.com (care vede adresa ta IP); nu descarcă și nu instalează nimic.",
+    ),
+    "en": dict(
+        added="Manual update check: menu Help → “Check for a new version”, or `cuantor update`. It asks api.github.com (which sees your IP address) only when you choose to; it downloads and installs nothing.",
+        upd="New version? Use Help → “Check for a new version” or type `cuantor update`. Only then does CUANTOR ask api.github.com (which sees your IP address); nothing is downloaded or installed.",
+    ),
+    "fr": dict(
+        added="Vérification manuelle des mises à jour : menu Aide → « Rechercher une nouvelle version » ou `cuantor update`. api.github.com (qui voit votre adresse IP) n'est interrogé que si vous le demandez ; rien n'est téléchargé ni installé.",
+        upd="Une nouvelle version ? Utilisez Aide → « Rechercher une nouvelle version » ou tapez `cuantor update`. C'est seulement alors que CUANTOR interroge api.github.com (qui voit votre adresse IP) ; rien n'est téléchargé ni installé.",
+    ),
+    "de": dict(
+        added="Manuelle Suche nach neuen Versionen: Menü Hilfe → „Nach neuer Version suchen“ oder `cuantor update`. api.github.com (das Ihre IP-Adresse sieht) wird nur auf Ihren Wunsch gefragt; es wird nichts heruntergeladen oder installiert.",
+        upd="Neue Version? Nutzen Sie Hilfe → „Nach neuer Version suchen“ oder `cuantor update`. Nur dann fragt CUANTOR api.github.com (das Ihre IP-Adresse sieht); es wird nichts heruntergeladen oder installiert.",
+    ),
+    "es": dict(
+        added="Comprobación manual de versiones: menú Ayuda → «Buscar una nueva versión» o `cuantor update`. Solo consulta api.github.com (que ve tu dirección IP) cuando tú lo pides; no descarga ni instala nada.",
+        upd="¿Nueva versión? Usa Ayuda → «Buscar una nueva versión» o escribe `cuantor update`. Solo entonces CUANTOR consulta api.github.com (que ve tu dirección IP); no se descarga ni se instala nada.",
+    ),
+    "it": dict(
+        added="Controllo manuale delle versioni: menu Aiuto → «Cerca una nuova versione» oppure `cuantor update`. Interroga api.github.com (che vede il tuo indirizzo IP) solo quando lo chiedi; non scarica né installa nulla.",
+        upd="Nuova versione? Usa Aiuto → «Cerca una nuova versione» oppure scrivi `cuantor update`. Solo allora CUANTOR interroga api.github.com (che vede il tuo indirizzo IP); non viene scaricato né installato nulla.",
+    ),
+    "pt": dict(
+        added="Verificação manual de versões: menu Ajuda → «Procurar nova versão» ou `cuantor update`. Só pergunta ao api.github.com (que vê o seu endereço IP) quando o pede; não transfere nem instala nada.",
+        upd="Nova versão? Use Ajuda → «Procurar nova versão» ou escreva `cuantor update`. Só então o CUANTOR pergunta ao api.github.com (que vê o seu endereço IP); nada é transferido nem instalado.",
+    ),
+    "hu": dict(
+        added="Kézi verzióellenőrzés: Súgó menü → „Új verzió keresése” vagy `cuantor update`. Az api.github.com-ot (amely látja az IP-címét) csak kérésre kérdezi meg; semmit nem tölt le és nem telepít.",
+        upd="Új verzió? Használja a Súgó → „Új verzió keresése” menüpontot, vagy írja be: `cuantor update`. A CUANTOR csak ekkor kérdezi meg az api.github.com-ot (amely látja az IP-címét); semmit nem tölt le és nem telepít.",
+    ),
+}
 
 REPO = "chiuta/CUANTOR"
 RELEASES = f"https://github.com/{REPO}/releases/latest"
@@ -486,13 +523,14 @@ def md_readme(l):
     out_dl = [f"**[{t['dl_btn']}]({RELEASES})**", ""] + [f"- {n}" for _, n in PLATFORMS] + ["", f"### {t['guide_h']}", "", t["guide_txt"], "", f"**[{t['guide_btn']}]({gp}CUANTOR-guide.{l}.pdf)** · {t['guide_all']} " + " · ".join(f"[{NAMES[x]}]({gp}CUANTOR-guide.{x}.pdf)" for x in LANGS), "", f"> **{lab}:** {E5['download']}", ""]
     cl = "CHANGELOG.md" if l == "en" else f"docs/CHANGELOG.{l}.md"
     cl = "CHANGELOG.md" if l == "en" else f"CHANGELOG.{l}.md"
-    out += [f"[{t['cl_title']}]({cl})", "", f"## {t['h_dl']}", "", t["dl"], ""] + out_dl + [f"## {t['h_lic']}", "", t["lic"], "", "---", t["foot"], ""]
+    out += [f"[{t['cl_title']}]({cl})", "", f"## {t['h_dl']}", "", t["dl"], "", NEW[l]["upd"], ""] + out_dl + [f"## {t['h_lic']}", "", t["lic"], "", "---", t["foot"], ""]
     return "\n".join(out)
 
 
 def md_changelog(l):
     t = T[l]
-    out = [f"# {t['cl_title']}", "", f"## {VER}", "", f"### {t['cl_added']}", ""] + [f"- {x}" for x in t["added"]]
+    out = [f"# {t['cl_title']}", "", f"## {VER}", "", f"### {t['cl_added']}", "", f"- {NEW[l]['added']}", ""]
+    out += [f"## {AUDIT_VER}", "", f"### {t['cl_added']}", ""] + [f"- {x}" for x in t["added"]]
     out += ["", f"### {t['cl_fixed']}", ""] + [f"- {x}" for x in t["fixed"]]
     out += ["", f"### {t['cl_notes']}", ""] + [f"- {x}" for x in t["notes"]] + [""]
     return "\n".join(out)
@@ -561,6 +599,7 @@ def page(l):
     langs = "".join(f'<a href="../{x}/" hreflang="{x}" lang="{x}"{" class=on aria-current=true" if x == l else ""}>{NAMES[x]}</a>' for x in LANGS)
     alts = "".join(f'<link rel="alternate" hreflang="{x}" href="../{x}/">' for x in LANGS)
     E5 = t["eli5"]
+    code = lambda s: re.sub(r"`([^`]+)`", r"<code>\1</code>", e(s))
     eli = lambda s: f'<p class="eli5"><b>{e(t["eli5_label"])}:</b> {e(s)}</p>'
     plat = "".join(f'<a class="asset" data-k="{k}" href="{RELEASES}">{e(n)}<small>{e(t["rel_ver"])} <span class="v">{VER}</span></small></a>' for k, n in PLATFORMS)
     guides = " ".join(f'<a href="../guide/CUANTOR-guide.{x}.pdf">{NAMES[x]}</a>' for x in LANGS)
@@ -578,8 +617,10 @@ def page(l):
 <h2 id="start">{e(t['h_start'])}</h2><p>{e(t['start'])}</p><pre tabindex="0">{e(CODE)}</pre>{eli(E5['start'])}
 <h2 id="ibm">{e(t['h_ibm'])}</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in t['ibm'])}</ul><p class="warn">{e(t['ibm_warn'])}</p>{eli(E5['ibm'])}
 <h2 id="quality">{e(t['h_q'])}</h2><p>{e(t['q'])}</p>{eli(E5['quality'])}
-<h3>{e(t['cl_title'])} — {VER}</h3><p><b>{e(t['cl_added'])}</b></p><ul>{"".join(f"<li>{e(x)}</li>" for x in t['added'])}</ul><p><b>{e(t['cl_fixed'])}</b></p><ul>{"".join(f"<li>{e(x)}</li>" for x in t['fixed'])}</ul>
+<h3>{e(t['cl_title'])} — {VER}</h3><p><b>{e(t['cl_added'])}</b></p><ul><li>{code(NEW[l]['added'])}</li></ul>
+<h3>{e(t['cl_title'])} — {AUDIT_VER}</h3><p><b>{e(t['cl_added'])}</b></p><ul>{"".join(f"<li>{e(x)}</li>" for x in t['added'])}</ul><p><b>{e(t['cl_fixed'])}</b></p><ul>{"".join(f"<li>{e(x)}</li>" for x in t['fixed'])}</ul>
 <h2 id="download">{e(t['h_dl'])}</h2><p>{e(t['dl'])}</p>
+<p>{code(NEW[l]['upd'])}</p>
 <p><a class="btn dl" id="rel" href="{RELEASES}">{e(t['dl_btn'])}</a></p>
 <div class="dlgrid">{plat}</div>
 <h3 id="guide">{e(t['guide_h'])}</h3><p>{e(t['guide_txt'])}</p>

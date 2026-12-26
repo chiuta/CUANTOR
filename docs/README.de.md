@@ -61,6 +61,8 @@ Vor Version 0.2.1 haben wir alles versucht, das Programm kaputt zu machen: 59 au
 
 Programme für Windows, macOS (Apple-Chip und Intel) und Linux hängen an jedem Release. Such dir unten deins aus.
 
+Neue Version? Nutzen Sie Hilfe → „Nach neuer Version suchen“ oder `cuantor update`. Nur dann fragt CUANTOR api.github.com (das Ihre IP-Adresse sieht); es wird nichts heruntergeladen oder installiert.
+
 **[Neuestes Release](https://github.com/chiuta/CUANTOR/releases/latest)**
 
 - Windows · .zip

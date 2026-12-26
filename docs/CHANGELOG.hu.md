@@ -1,5 +1,11 @@
 # Változásnapló
 
+## 0.2.2
+
+### Hozzáadva
+
+- Kézi verzióellenőrzés: Súgó menü → „Új verzió keresése” vagy `cuantor update`. Az api.github.com-ot (amely látja az IP-címét) csak kérésre kérdezi meg; semmit nem tölt le és nem telepít.
+
 ## 0.2.1
 
 ### Hozzáadva

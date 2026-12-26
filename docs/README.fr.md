@@ -61,6 +61,8 @@ Avant la version 0.2.1, nous avons tout fait pour casser le programme : 59 tests
 
 Des programmes pour Windows, macOS (puce Apple et Intel) et Linux sont joints à chaque version. Choisis le tien ci-dessous.
 
+Une nouvelle version ? Utilisez Aide → « Rechercher une nouvelle version » ou tapez `cuantor update`. C'est seulement alors que CUANTOR interroge api.github.com (qui voit votre adresse IP) ; rien n'est téléchargé ni installé.
+
 **[Dernière version](https://github.com/chiuta/CUANTOR/releases/latest)**
 
 - Windows · .zip

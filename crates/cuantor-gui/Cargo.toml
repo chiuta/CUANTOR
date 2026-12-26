@@ -15,3 +15,4 @@ path = "src/main.rs"
 cuantor-core = { path = "../cuantor-core" }
 eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
 cuantor-ibm = { path = "../cuantor-ibm" }
+cuantor-update = { path = "../cuantor-update" }
