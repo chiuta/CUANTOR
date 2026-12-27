@@ -312,6 +312,10 @@ struct App {
     rx: Receiver<Msg>,
     status: String,
     file_path: String,
+    /// Fișiere scrise de aplicație în sesiunea curentă (se pot suprascrie fără confirmare).
+    written: std::collections::HashSet<String>,
+    /// Fișierul pentru care se așteaptă al doilea «Salvează».
+    confirm_over: Option<String>,
     ibm_backend: String,
     ibm_busy: bool,
     ibm_out: Vec<String>,
@@ -377,6 +381,8 @@ impl App {
             rx,
             status: String::new(),
             file_path: "circuit.qasm".into(),
+            written: Default::default(),
+            confirm_over: None,
             ibm_backend: String::new(),
             ibm_busy: false,
             ibm_out: vec![],
@@ -624,6 +630,36 @@ impl App {
             },
             Err(e) => self.code_err = e.0,
         }
+    }
+
+    /// Un fișier existent, nescris de aplicație în sesiunea curentă, cere un al doilea «Salvează».
+    fn save_qasm(&mut self) {
+        let path = self.file_path.clone();
+        if std::path::Path::new(&path).exists()
+            && !self.written.contains(&path)
+            && self.confirm_over.as_deref() != Some(path.as_str())
+        {
+            self.status = trf(
+                "{} există deja. Apasă din nou «Salvează» pentru a-l suprascrie (comentariile și definițiile se pierd).",
+                &[&path],
+            );
+            self.confirm_over = Some(path);
+            return;
+        }
+        self.confirm_over = None;
+        let t = self.program_upto(None).to_qasm3();
+        let tmp = format!("{path}.tmp{}", std::process::id());
+        let res = std::fs::write(&tmp, t).and_then(|()| std::fs::rename(&tmp, &path));
+        self.status = match res {
+            Ok(()) => {
+                self.written.insert(path.clone());
+                trf("Salvat {}", &[&path])
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&tmp);
+                trf("Nu pot scrie {}: {}", &[&path, &e.to_string()])
+            }
+        };
     }
 
     // ---------------------------------------------------------------- colocare
@@ -1090,7 +1126,11 @@ impl App {
                         match std::fs::read_to_string(&self.file_path) {
                             Ok(t) => {
                                 self.load_qasm(ctx, &t);
-                                self.status = trf("Deschis {}", &[&self.file_path]);
+                                self.status = if self.code_err.is_empty() {
+                                    trf("Deschis {}", &[&self.file_path])
+                                } else {
+                                    trf("Nu pot citi {}: {}", &[&self.file_path, &self.code_err])
+                                };
                             }
                             Err(e) => {
                                 self.status =
@@ -1100,13 +1140,7 @@ impl App {
                         ui.close();
                     }
                     if ui.button(tr("Salvează .qasm (OpenQASM 3)")).clicked() {
-                        let t = self.program_upto(None).to_qasm3();
-                        self.status = match std::fs::write(&self.file_path, t) {
-                            Ok(()) => trf("Salvat {}", &[&self.file_path]),
-                            Err(e) => {
-                                trf("Nu pot scrie {}: {}", &[&self.file_path, &e.to_string()])
-                            }
-                        };
+                        self.save_qasm();
                         ui.close();
                     }
                     ui.separator();
@@ -1962,6 +1996,20 @@ mod tests {
         // randare cu Q-sferă / vector de stare
         app.br = BottomRight::StateVec;
         frame(&mut app, &ctx, vec![]);
+    }
+
+    #[test]
+    fn save_asks_before_overwriting_foreign_file() {
+        let ctx = egui::Context::default();
+        let mut app = App::with_ctx(&ctx);
+        let p = std::env::temp_dir().join(format!("cuantor_save_{}.qasm", std::process::id()));
+        std::fs::write(&p, "// al meu").unwrap();
+        app.file_path = p.display().to_string();
+        app.save_qasm();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "// al meu");
+        app.save_qasm();
+        assert!(std::fs::read_to_string(&p).unwrap().contains("OPENQASM 3"));
+        let _ = std::fs::remove_file(&p);
     }
 
     #[test]

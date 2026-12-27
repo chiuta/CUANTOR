@@ -178,6 +178,18 @@ pub const TABLE: &[Row] = &[
         ],
     ),
     (
+        "{} există deja. Apasă din nou «Salvează» pentru a-l suprascrie (comentariile și definițiile se pierd).",
+        [
+            "{} already exists. Press “Save” again to overwrite it (comments and definitions will be lost).",
+            "{} existe déjà. Appuyez de nouveau sur « Enregistrer » pour l’écraser (commentaires et définitions perdus).",
+            "{} existiert bereits. Erneut „Speichern“ drücken, um zu überschreiben (Kommentare und Definitionen gehen verloren).",
+            "{} ya existe. Pulse «Guardar» otra vez para sobrescribirlo (se pierden comentarios y definiciones).",
+            "{} esiste già. Premi di nuovo «Salva» per sovrascriverlo (commenti e definizioni andranno persi).",
+            "{} já existe. Prima «Guardar» novamente para o substituir (comentários e definições perdem-se).",
+            "{} már létezik. A felülíráshoz nyomja meg újra a „Mentés” gombot (a megjegyzések és definíciók elvesznek).",
+        ],
+    ),
+    (
         "Salvează .qasm (OpenQASM 3)",
         [
             "Save .qasm (OpenQASM 3)",
